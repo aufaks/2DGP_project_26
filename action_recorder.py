@@ -1,3 +1,12 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class RecordingSnapshot:
+    start_pose: object
+    frames: tuple
+
+
 class ActionRecorder:
     def __init__(self, max_duration_seconds=10.0, fixed_dt=1 / 60):
         if max_duration_seconds <= 0 or fixed_dt <= 0:
@@ -34,6 +43,14 @@ class ActionRecorder:
         self.is_recording = False
         self.start_pose = None
         self.frames = []
+
+    def snapshot(self):
+        return RecordingSnapshot(self.start_pose, tuple(self.frames))
+
+    def restore(self, snapshot):
+        self.is_recording = False
+        self.start_pose = snapshot.start_pose
+        self.frames = list(snapshot.frames)
 
     def stop(self):
         if not self.is_recording:

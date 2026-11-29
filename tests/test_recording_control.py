@@ -1,12 +1,13 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from pico2d import SDL_KEYDOWN, SDL_KEYUP, SDLK_i, SDLK_j, SDLK_RIGHT
+from pico2d import SDL_KEYDOWN, SDL_KEYUP, SDLK_i, SDLK_j, SDLK_RIGHT, SDLK_c, SDLK_z
 
 import game_world
 import main
 from action_recorder import ActionRecorder
+from game_commands import ActorPose, PlayerCommand
 from main_character import MainCharacter
 
 
@@ -22,7 +23,7 @@ class FlatMap:
     def move_actor(self, x, y, width, height, dx, dy):
         return x + dx, y, True, False
 
-    def update_mechanisms(self, actors):
+    def update_mechanisms(self, actors, dt):
         self.actors = tuple(actors)
 
 
@@ -35,6 +36,73 @@ class FallingMap(FlatMap):
 
 
 class RecordingControlTests(unittest.TestCase):
+    def test_restore_recovers_saved_recording_and_removes_later_echo(self):
+        recorder = ActionRecorder()
+        original_pose = ActorPose(100, 136, False, 0, True)
+        new_pose = ActorPose(500, 136, False, 0, True)
+        actor = Mock()
+        actor.capture_position.return_value = (100, 136)
+        actor.capture_pose.return_value = original_pose
+        recorder.start(actor)
+        recorder.record(PlayerCommand(move_x=1))
+        recorder.stop()
+        old_preview, later_preview, active = object(), object(), object()
+        layers = [[], [], [old_preview], [active], [], []]
+        with patch.object(main, 'player', actor), \
+                patch.object(main, 'action_recorder', recorder), \
+                patch.object(main, 'active_echo', active), \
+                patch.object(main, 'recording_echo', None), \
+                patch.object(main, 'echo_start_preview', old_preview), \
+                patch.object(main, 'saved_player_position', None), \
+                patch.object(main, 'saved_player_recording', None), \
+                patch.object(main, 'screen', 'game'), \
+                patch.object(game_world, 'world', layers), \
+                patch.object(main, 'get_events', return_value=[]), \
+                patch.object(main.hold_key_tracker, 'ready_keys', side_effect=[[SDLK_c], [SDLK_z], [SDLK_z]]), \
+                patch.object(main, 'add_echo_start_preview') as add_preview:
+            main.handle_events()
+            actor.capture_pose.return_value = new_pose
+            recorder.start(actor)
+            recorder.record(PlayerCommand(move_x=-1))
+            recorder.stop()
+            layers[2] = [later_preview]
+            main.echo_start_preview = later_preview
+            main.handle_events()
+            actor.restore_position.assert_called_with((100, 136))
+            self.assertEqual(recorder.start_pose, original_pose)
+            self.assertEqual(recorder.frames, [PlayerCommand(move_x=1)])
+            self.assertIsNone(main.active_echo)
+            self.assertNotIn(active, layers[3])
+            self.assertNotIn(later_preview, layers[2])
+            add_preview.assert_called_once()
+            recorder.frames.append(PlayerCommand())
+            main.handle_events()
+            self.assertEqual(recorder.frames, [PlayerCommand(move_x=1)])
+
+    def test_restore_empty_saved_slot_discards_later_recording(self):
+        recorder = ActionRecorder()
+        actor = Mock()
+        actor.capture_position.return_value = (10, 20)
+        actor.capture_pose.return_value = ActorPose(10, 20, False, 0, True)
+        with patch.object(main, 'player', actor), \
+                patch.object(main, 'action_recorder', recorder), \
+                patch.object(main, 'active_echo', None), \
+                patch.object(main, 'recording_echo', None), \
+                patch.object(main, 'echo_start_preview', None), \
+                patch.object(main, 'saved_player_position', None), \
+                patch.object(main, 'saved_player_recording', None), \
+                patch.object(main, 'screen', 'game'), \
+                patch.object(main, 'get_events', return_value=[]), \
+                patch.object(main.hold_key_tracker, 'ready_keys', side_effect=[[SDLK_c], [SDLK_z]]), \
+                patch.object(main, 'add_echo_start_preview'):
+            main.handle_events()
+            recorder.start(actor)
+            recorder.record(PlayerCommand(move_x=1))
+            recorder.stop()
+            main.handle_events()
+            self.assertFalse(recorder.has_recording)
+            self.assertIsNone(recorder.start_pose)
+
     def test_body_stays_put_while_echo_records_then_replays(self):
         image = SimpleNamespace()
         sprites = (image, image, image)
