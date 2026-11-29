@@ -378,3 +378,88 @@ class EchoPlatform:
             draw_line(x, bottom + 7 * scale, x, top - 10 * scale,
                       159, 232, 255, 145)
         SDL_SetRenderDrawBlendMode(pico2d_core.renderer, 0)
+
+
+class Crank:
+    def __init__(self, object_id, rect, target_id, interaction_range=55):
+        self.object_id = object_id
+        self.rect = tuple(rect)
+        self.target_id = target_id
+        self.interaction_range = interaction_range
+        self.active = False
+        self.nearby = False
+        self.angle = 0.0
+
+    def rotate_for_displacement(self, dx):
+        # Positive displacement turns clockwise in pico2d's coordinates.
+        self.angle -= dx * (2 * math.pi / 180)
+
+    def update(self, actors):
+        left, bottom, right, top = self.rect
+        def in_range(actor):
+            al, ab, ar, at = actor.get_collision_box()
+            dx = max(left - ar, al - right, 0)
+            dy = max(bottom - at, ab - top, 0)
+            return actor.grounded and dx * dx + dy * dy <= self.interaction_range ** 2
+        self.nearby = any(in_range(actor) for actor in actors)
+        self.active = any(in_range(actor) and actor.last_command.interact_held
+                          for actor in actors)
+
+    def draw(self, camera=None):
+        left, bottom, right, top = self.rect
+        width, height = right - left, top - bottom
+        # Draw the pedestal and wheel from separate parts of the same sprite.
+        # The wheel image includes the projecting handle, so its rotation
+        # pivot is offset to the center of the circular wheel.
+        image = self.image
+        wheel_height = 580
+        base_height = image.h - 550
+        base_x = (left + right) / 2
+        base_y = bottom + height * base_height / image.h / 2
+        pivot_x = left + width * 305 / image.w
+        pivot_y = bottom + height * (image.h - 296) / image.h
+        offset_x = width * (image.w / 2 - 305) / image.w
+        offset_y = height * (296 - wheel_height / 2) / image.h
+        wheel_x = pivot_x + offset_x * math.cos(self.angle) - offset_y * math.sin(self.angle)
+        wheel_y = pivot_y + offset_x * math.sin(self.angle) + offset_y * math.cos(self.angle)
+        base_w, base_h = width, height * base_height / image.h
+        wheel_w, wheel_h = width, height * wheel_height / image.h
+        if camera is not None:
+            base_x, base_y = camera.world_to_screen(base_x, base_y)
+            wheel_x, wheel_y = camera.world_to_screen(wheel_x, wheel_y)
+            base_w, base_h = camera.transform_size(base_w), camera.transform_size(base_h)
+            wheel_w, wheel_h = camera.transform_size(wheel_w), camera.transform_size(wheel_h)
+        image.clip_composite_draw(0, 0, image.w, base_height, 0, '',
+                                  base_x, base_y, base_w, base_h)
+        image.clip_composite_draw(0, image.h - wheel_height, image.w, wheel_height,
+                                  self.angle, '', wheel_x, wheel_y, wheel_w, wheel_h)
+        if self.nearby:
+            width, height = 52, 30
+            x, y = (left + right) / 2, top + 21
+            if camera is not None:
+                x, y = camera.world_to_screen(x, y)
+                width, height = camera.transform_size(width), camera.transform_size(height)
+            self.prompt.draw(x, y, width, height)
+
+
+class MovingPlatform:
+    def __init__(self, object_id, rect, end_x, speed):
+        self.object_id = object_id
+        self.rect = tuple(float(v) for v in rect)
+        self.start_x = self.rect[0]
+        self.end_x = float(end_x)
+        self.speed = float(speed)
+        if self.end_x < self.start_x or self.speed <= 0:
+            raise ValueError('Moving platform requires a rightward endpoint and positive speed')
+
+    def update(self, active, dt):
+        left, bottom, right, top = self.rect
+        target = self.end_x if active else self.start_x
+        distance = target - left
+        dx = max(-self.speed * dt, min(self.speed * dt, distance))
+        self.rect = (left + dx, bottom, right + dx, top)
+        return dx
+
+    def draw(self, camera=None):
+        left, bottom, right, top = self.rect
+        _draw_sprite(self.image, self.rect, camera, right - left, top - bottom)

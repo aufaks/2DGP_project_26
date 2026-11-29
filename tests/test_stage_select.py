@@ -33,9 +33,10 @@ class StageSelectTests(unittest.TestCase):
 
     def test_only_existing_stages_can_start(self):
         self.menu.show_stages(1)
-        self.assertIsNone(self.menu.handle_event(self.click(295, 340)))
-        self.assertEqual(self.menu.stage, 6)
+        self.assertIsNone(self.menu.handle_event(self.click(80, 230)))
+        self.assertEqual(self.menu.stage, 7)
         self.assertIsNone(self.menu.handle_event(self.key(SDLK_RETURN)))
+        self.assertEqual(self.menu.handle_event(self.click(295, 340)), ('play', 1, 6))
         self.assertEqual(self.menu.handle_event(self.click(180, 450)), ('play', 1, 2))
         self.assertEqual(self.menu.handle_event(self.click(295, 450)), ('play', 1, 3))
         self.assertEqual(self.menu.handle_event(self.click(80, 340)), ('play', 1, 4))

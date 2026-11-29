@@ -1,0 +1,26 @@
+{
+  "size": [1280, 720],
+  "background": "../../sprite/stage_01_refined_background.png",
+  "player_spawn": [75, 448],
+  "collision_rects": [[0, 0, 1280, 100], [0, 396, 155, 448], [1104, 396, 1280, 448]],
+  "images": [
+    {"path": "../../sprite/stage11_art_0.png", "rect": [0, 36, 257, 122]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [255, 36, 512, 122]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [510, 36, 767, 122]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [765, 36, 1022, 122]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [1020, 35, 1280, 122]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [0, 409, 155, 461]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [1104, 404, 1280, 463]}
+  ],
+  "platforms": [
+    {"id": "crank_platform", "type": "MovingPlatform", "rect": [260, 420, 410, 448],
+     "end_x": 870, "speed": 85, "sprite": "../../sprite/stage16_moving_platform.png"}
+  ],
+  "objects": [
+    {"id": "crank", "type": "Crank", "rect": [65, 100, 145, 195],
+     "target_id": "crank_platform", "interaction_range": 40, "sprite": "../../sprite/stage16_crank.png"},
+    {"id": "sunlit_way", "type": "StageExit", "rect": [1255, 448, 1280, 622],
+     "style": "particles", "sprite": "../../sprite/goal_particle.png",
+     "glow_sprite": "../../sprite/stage11_side_light.png"}
+  ]
+}

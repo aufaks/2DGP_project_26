@@ -6,7 +6,7 @@ from pico2d import pico2d as pico2d_core
 from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 
 from asset_cache import load_image
-from game_objects import Door, EchoPlatform, PressurePlate, StageExit
+from game_objects import Crank, Door, EchoPlatform, MovingPlatform, PressurePlate, StageExit
 
 
 class StageMap:
@@ -25,6 +25,8 @@ class StageMap:
         self.slope_tiles = [tuple(slope) for slope in data.get('slopes', [])]
         self.doors = {}
         self.echo_platforms = {}
+        self.moving_platforms = {}
+        self.cranks = []
         self.pressure_plates = []
         self.echo_devices = []
         self.stage_exits = []
@@ -49,6 +51,11 @@ class StageMap:
                     if item.get('inactive_sprite'):
                         self.echo_platforms[object_id].inactive_image = load_image(
                             str((self.path.parent / item['inactive_sprite']).resolve()))
+            elif item.get('type') == 'MovingPlatform':
+                platform = MovingPlatform(object_id, item['rect'], item['end_x'], item['speed'])
+                platform.image = load_image(str((self.path.parent / item['sprite']).resolve()))
+                self.moving_platforms[object_id] = platform
+                self.platform_rects.append(platform.rect)
             else:
                 raise ValueError(f"Unknown platform type: {item.get('type')}")
         for item in data.get('objects', []):
@@ -79,6 +86,11 @@ class StageMap:
             elif kind == 'StageExit':
                 self.stage_exits.append(StageExit(
                     object_id, rect, item.get('style', 'arch')))
+            elif kind == 'Crank':
+                crank = Crank(object_id, rect, item['target_id'], item.get('interaction_range', 55))
+                crank.image = load_image(str((self.path.parent / item['sprite']).resolve()))
+                crank.prompt = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt.png'))
+                self.cranks.append(crank)
             else:
                 raise ValueError(f'Unknown stage object type: {kind}')
             if kind == 'StageExit' and item.get('sprite'):
@@ -93,6 +105,9 @@ class StageMap:
                     plate.signal_marks = self.doors[target_id].signal_marks
                 elif target_id not in self.echo_platforms:
                     raise ValueError(f'Unknown pressure plate target: {target_id}')
+        for crank in self.cranks:
+            if crank.target_id not in self.moving_platforms:
+                raise ValueError(f'Unknown crank target: {crank.target_id}')
         self.echo_unlocked = True
         self.interact_prompt = None
         if data.get('objects'):
@@ -117,16 +132,34 @@ class StageMap:
 
     def update_mechanisms(self, actors, dt=1 / 60):
         actors = tuple(actors)
+        for crank in self.cranks:
+            crank.update(actors)
         for plate in self.pressure_plates:
             plate.update(actors)
         for object_id, platform in self.echo_platforms.items():
             activated = any(plate.is_pressed and object_id in plate.target_ids
                             for plate in self.pressure_plates)
             platform.update(activated, dt)
+        for object_id, platform in self.moving_platforms.items():
+            left, _, right, top = platform.rect
+            riders = [actor for actor in actors if actor.grounded
+                      and abs(actor.get_collision_box()[1] - top) <= 1
+                      and actor.get_collision_box()[2] > left
+                      and actor.get_collision_box()[0] < right]
+            dx = platform.update(any(crank.active and crank.target_id == object_id
+                                     for crank in self.cranks), dt)
+            for crank in self.cranks:
+                if crank.target_id == object_id:
+                    crank.rotate_for_displacement(dx)
+            self.platform_rects = [p.rect for p in self.echo_platforms.values() if p.active] + [
+                p.rect for p in self.moving_platforms.values()]
+            for actor in riders:
+                actor.x, actor.y, actor.grounded, _ = self.move_actor(
+                    actor.x, actor.y, actor.COLLIDER_WIDTH, actor.COLLIDER_HEIGHT, dx, 0)
         self.platform_rects = [
             platform.rect for platform in self.echo_platforms.values()
             if platform.active
-        ]
+        ] + [platform.rect for platform in self.moving_platforms.values()]
         for object_id, door in self.doors.items():
             pressed = sum(plate.is_pressed and object_id in plate.target_ids
                           for plate in self.pressure_plates)
@@ -143,10 +176,12 @@ class StageMap:
         if not self.images:
             for rect in self.collision_rects:
                 self._draw_ruin_geometry(rect, camera)
-        for obj in (*self.doors.values(), *self.pressure_plates,
+        for obj in (*self.doors.values(), *self.pressure_plates, *self.cranks,
                     *self.echo_devices, *self.stage_exits):
             obj.draw(camera)
         for platform in self.echo_platforms.values():
+            platform.draw(camera)
+        for platform in self.moving_platforms.values():
             platform.draw(camera)
 
     def _draw_ruin_geometry(self, rect, camera):

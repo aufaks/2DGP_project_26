@@ -112,6 +112,7 @@ class MainCharacter:
             self._pending_command = PlayerCommand(
                 move_x=move_x,
                 jump_pressed=self._jump_pressed,
+                interact_held=SDLK_e in self.pressed_keys,
             )
             self._jump_pressed = False
         return self._pending_command

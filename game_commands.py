@@ -5,6 +5,7 @@ from dataclasses import dataclass
 class PlayerCommand:
     move_x: int = 0
     jump_pressed: bool = False
+    interact_held: bool = False
 
 
 @dataclass(frozen=True)
