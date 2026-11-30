@@ -174,6 +174,10 @@ def handle_events():
             key == SDLK_z
             and controlled_actor is not None
         ):
+            if recording_echo is not None and saved_echo_position is None:
+                stop_recording()
+                controlled_actor = player
+
             saved_position = (saved_echo_position if recording_echo is not None
                               else saved_player_position)
             if saved_position is not None:
@@ -306,6 +310,8 @@ def reset_world(*, keep_recording=False, play_entry=False):
         y=spawn_y,
         collision_map=level_map,
     )
+    saved_player_position = player.capture_position()
+    saved_player_recording = action_recorder.snapshot()
     camera.follow(
         player.x,
         player.y + player.DRAW_SIZE * (

@@ -79,27 +79,28 @@ class RecordingControlTests(unittest.TestCase):
             main.handle_events()
             self.assertEqual(recorder.frames, [PlayerCommand(move_x=1)])
 
-    def test_restore_empty_saved_slot_discards_later_recording(self):
+    def test_restore_without_explicit_save_returns_to_stage_start(self):
         recorder = ActionRecorder()
         actor = Mock()
         actor.capture_position.return_value = (10, 20)
         actor.capture_pose.return_value = ActorPose(10, 20, False, 0, True)
+        stage_start_recording = recorder.snapshot()
         with patch.object(main, 'player', actor), \
                 patch.object(main, 'action_recorder', recorder), \
                 patch.object(main, 'active_echo', None), \
                 patch.object(main, 'recording_echo', None), \
                 patch.object(main, 'echo_start_preview', None), \
-                patch.object(main, 'saved_player_position', None), \
-                patch.object(main, 'saved_player_recording', None), \
+                patch.object(main, 'saved_player_position', (10, 20)), \
+                patch.object(main, 'saved_player_recording', stage_start_recording), \
                 patch.object(main, 'screen', 'game'), \
                 patch.object(main, 'get_events', return_value=[]), \
-                patch.object(main.hold_key_tracker, 'ready_keys', side_effect=[[SDLK_c], [SDLK_z]]), \
+                patch.object(main.hold_key_tracker, 'ready_keys', return_value=[SDLK_z]), \
                 patch.object(main, 'add_echo_start_preview'):
-            main.handle_events()
             recorder.start(actor)
             recorder.record(PlayerCommand(move_x=1))
             recorder.stop()
             main.handle_events()
+            actor.restore_position.assert_called_once_with((10, 20))
             self.assertFalse(recorder.has_recording)
             self.assertIsNone(recorder.start_pose)
 
