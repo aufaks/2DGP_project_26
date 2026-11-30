@@ -89,7 +89,7 @@ class StageMap:
             elif kind == 'Crank':
                 crank = Crank(object_id, rect, item['target_id'], item.get('interaction_range', 55))
                 crank.image = load_image(str((self.path.parent / item['sprite']).resolve()))
-                crank.prompt = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt.png'))
+                crank.prompt = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt_circle.png'))
                 self.cranks.append(crank)
             else:
                 raise ValueError(f'Unknown stage object type: {kind}')

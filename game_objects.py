@@ -434,12 +434,15 @@ class Crank:
         image.clip_composite_draw(0, image.h - wheel_height, image.w, wheel_height,
                                   self.angle, '', wheel_x, wheel_y, wheel_w, wheel_h)
         if self.nearby:
-            width, height = 52, 30
-            x, y = (left + right) / 2, top + 21
+            width = height = 42
+            x, y = (left + right) / 2, top + 26
             if camera is not None:
                 x, y = camera.world_to_screen(x, y)
                 width, height = camera.transform_size(width), camera.transform_size(height)
-            self.prompt.draw(x, y, width, height)
+            crop = int(min(self.prompt.w, self.prompt.h) * .65)
+            self.prompt.clip_draw((self.prompt.w - crop) // 2,
+                                  (self.prompt.h - crop) // 2,
+                                  crop, crop, x, y, width, height)
 
 
 class MovingPlatform:
