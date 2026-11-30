@@ -165,6 +165,64 @@ class StageMap:
                           for plate in self.pressure_plates)
             door.update(pressed, actors)
 
+    def capture_state(self):
+        return {
+            'animation_time': self.animation_time,
+            'echo_notice_seconds': self.echo_notice_seconds,
+            'doors': {
+                object_id: (door.is_open, door.pressed_count)
+                for object_id, door in self.doors.items()
+            },
+            'pressure_plates': {
+                plate.object_id: plate.is_pressed
+                for plate in self.pressure_plates
+            },
+            'echo_platforms': {
+                object_id: (platform.active, platform.animation_time)
+                for object_id, platform in self.echo_platforms.items()
+            },
+            'moving_platforms': {
+                object_id: platform.rect
+                for object_id, platform in self.moving_platforms.items()
+            },
+            'cranks': {
+                crank.object_id: (crank.active, crank.nearby, crank.angle)
+                for crank in self.cranks
+            },
+            'stage_exits': {
+                stage_exit.object_id: stage_exit.animation_time
+                for stage_exit in self.stage_exits
+            },
+            'echo_devices': {
+                device.object_id: device.collected
+                for device in self.echo_devices
+            },
+        }
+
+    def restore_state(self, state):
+        self.animation_time = state['animation_time']
+        self.echo_notice_seconds = state['echo_notice_seconds']
+        for object_id, values in state['doors'].items():
+            door = self.doors[object_id]
+            door.is_open, door.pressed_count = values
+        for plate in self.pressure_plates:
+            plate.is_pressed = state['pressure_plates'][plate.object_id]
+        for object_id, values in state['echo_platforms'].items():
+            platform = self.echo_platforms[object_id]
+            platform.active, platform.animation_time = values
+        for object_id, rect in state['moving_platforms'].items():
+            self.moving_platforms[object_id].rect = rect
+        for crank in self.cranks:
+            crank.active, crank.nearby, crank.angle = state['cranks'][crank.object_id]
+        for stage_exit in self.stage_exits:
+            stage_exit.animation_time = state['stage_exits'][stage_exit.object_id]
+        for device in self.echo_devices:
+            device.collected = state['echo_devices'][device.object_id]
+        self.platform_rects = [
+            platform.rect for platform in self.echo_platforms.values()
+            if platform.active
+        ] + [platform.rect for platform in self.moving_platforms.values()]
+
     def draw(self, camera=None):
         for image, (left, bottom, right, top) in self.images:
             x, y = (left + right) / 2, (bottom + top) / 2

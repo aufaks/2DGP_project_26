@@ -35,7 +35,39 @@ class FallingMap(FlatMap):
         return x + dx, y + dy, False, False
 
 
+class StatefulMap(FlatMap):
+    def __init__(self):
+        self.state = 'saved'
+
+    def capture_state(self):
+        return self.state
+
+    def restore_state(self, state):
+        self.state = state
+
+
 class RecordingControlTests(unittest.TestCase):
+    def test_c_and_z_save_and_restore_stage_object_state(self):
+        actor = Mock()
+        stage = StatefulMap()
+        with patch.object(main, 'player', actor), \
+                patch.object(main, 'level_map', stage), \
+                patch.object(main, 'active_echo', None), \
+                patch.object(main, 'recording_echo', None), \
+                patch.object(main, 'saved_player_position', (10, 20)), \
+                patch.object(main, 'saved_player_recording', None), \
+                patch.object(main, 'saved_stage_state', None), \
+                patch.object(main, 'screen', 'game'), \
+                patch.object(main, 'get_events', return_value=[]), \
+                patch.object(main.hold_key_tracker, 'ready_keys',
+                             side_effect=[[SDLK_c], [SDLK_z]]):
+            main.handle_events()
+            stage.state = 'changed'
+
+            main.handle_events()
+
+        self.assertEqual(stage.state, 'saved')
+
     def test_restore_recovers_saved_recording_and_removes_later_echo(self):
         recorder = ActionRecorder()
         original_pose = ActorPose(100, 136, False, 0, True)
@@ -82,20 +114,24 @@ class RecordingControlTests(unittest.TestCase):
     def test_restore_without_explicit_save_returns_to_stage_start(self):
         recorder = ActionRecorder()
         actor = Mock()
+        stage = StatefulMap()
         actor.capture_position.return_value = (10, 20)
         actor.capture_pose.return_value = ActorPose(10, 20, False, 0, True)
         stage_start_recording = recorder.snapshot()
         with patch.object(main, 'player', actor), \
+                patch.object(main, 'level_map', stage), \
                 patch.object(main, 'action_recorder', recorder), \
                 patch.object(main, 'active_echo', None), \
                 patch.object(main, 'recording_echo', None), \
                 patch.object(main, 'echo_start_preview', None), \
                 patch.object(main, 'saved_player_position', (10, 20)), \
                 patch.object(main, 'saved_player_recording', stage_start_recording), \
+                patch.object(main, 'saved_stage_state', 'stage start'), \
                 patch.object(main, 'screen', 'game'), \
                 patch.object(main, 'get_events', return_value=[]), \
                 patch.object(main.hold_key_tracker, 'ready_keys', return_value=[SDLK_z]), \
                 patch.object(main, 'add_echo_start_preview'):
+            stage.state = 'changed'
             recorder.start(actor)
             recorder.record(PlayerCommand(move_x=1))
             recorder.stop()
@@ -103,6 +139,7 @@ class RecordingControlTests(unittest.TestCase):
             actor.restore_position.assert_called_once_with((10, 20))
             self.assertFalse(recorder.has_recording)
             self.assertIsNone(recorder.start_pose)
+            self.assertEqual(stage.state, 'stage start')
 
     def test_body_stays_put_while_echo_records_then_replays(self):
         image = SimpleNamespace()

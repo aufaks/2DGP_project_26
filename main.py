@@ -38,6 +38,7 @@ recording_echo = None
 echo_start_preview = None
 saved_player_position = None
 saved_player_recording = None
+saved_stage_state = None
 saved_echo_position = None
 hotkey_keys_down = set()
 hold_key_tracker = HoldKeyTracker(HOLD_DURATION_SECONDS)
@@ -157,13 +158,18 @@ def pause_game():
 
 def handle_events():
     global running, active_echo, saved_player_position, saved_echo_position
-    global saved_player_recording, echo_start_preview
+    global saved_player_recording, saved_stage_state, echo_start_preview
     global hold_action_effect, screen, world_number, stage_number, game_complete
 
     event_list = get_events()
     for key in hold_key_tracker.ready_keys(time.perf_counter()) if screen == 'game' else ():
         controlled_actor = recording_echo or player
         if key == SDLK_c and controlled_actor is not None:
+            saved_stage_state = (
+                level_map.capture_state()
+                if level_map is not None and hasattr(level_map, 'capture_state')
+                else None
+            )
             if recording_echo is not None:
                 saved_echo_position = controlled_actor.capture_position()
             else:
@@ -182,6 +188,9 @@ def handle_events():
                               else saved_player_position)
             if saved_position is not None:
                 controlled_actor.restore_position(saved_position)
+                if (saved_stage_state is not None and level_map is not None
+                        and hasattr(level_map, 'restore_state')):
+                    level_map.restore_state(saved_stage_state)
                 if recording_echo is None and saved_player_recording is not None:
                     if active_echo is not None:
                         game_world.remove_object(active_echo)
@@ -278,7 +287,8 @@ def handle_events():
 def reset_world(*, keep_recording=False, play_entry=False):
     global player, level_map, stage_background, active_echo, recording_echo
     global echo_start_preview
-    global saved_player_position, saved_player_recording, saved_echo_position, hold_action_effect
+    global saved_player_position, saved_player_recording, saved_stage_state
+    global saved_echo_position, hold_action_effect
     global game_over_elapsed, stage_entry_target_x
 
     game_world.world = [[] for _ in range(6)]
@@ -298,6 +308,7 @@ def reset_world(*, keep_recording=False, play_entry=False):
     recording_echo = None
     saved_player_position = None
     saved_player_recording = None
+    saved_stage_state = None
     saved_echo_position = None
     hold_action_effect = None
     game_over_elapsed = 0.0
@@ -312,6 +323,7 @@ def reset_world(*, keep_recording=False, play_entry=False):
     )
     saved_player_position = player.capture_position()
     saved_player_recording = action_recorder.snapshot()
+    saved_stage_state = level_map.capture_state()
     camera.follow(
         player.x,
         player.y + player.DRAW_SIZE * (
