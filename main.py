@@ -352,6 +352,7 @@ def reset_world(*, keep_recording=False, play_entry=False):
         level_map.pixel_width,
         level_map.pixel_height,
         level_map.background_path,
+        tint=(195, 207, 222) if world_number == 1 else None,
     )
     game_world.add_object(stage_background, 0)
     game_world.add_object(level_map, 1)

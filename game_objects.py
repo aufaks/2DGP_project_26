@@ -93,28 +93,29 @@ class StageExit:
             image = self.stage_image
             _, bottom, right, top = self.rect
             glow = getattr(self, 'glow_image', None)
+            emphasized = getattr(self, 'emphasized', False)
             if glow is not None:
                 x, y, width, height = right - 145, (bottom + top) / 2, 290, 210
                 if camera is not None:
                     x, y = camera.world_to_screen(x, y)
                     width = camera.transform_size(width)
                     height = camera.transform_size(height)
-                glow.opacify(.48 + .04 * math.sin(self.animation_time * 1.5))
+                glow.opacify((.78 if emphasized else .48) + .04 * math.sin(self.animation_time * 1.5))
                 try:
                     glow.draw(x, y, width, height)
                 finally:
                     glow.opacify(1.0)
             # Particles emerge from the right edge and drift into the stage.
-            for index in range(9):
+            for index in range(13 if emphasized else 9):
                 phase = (self.animation_time * (0.24 + index * .012) + index * .139) % 1.0
-                x = right + 8 - phase * 80
+                x = right + 8 - phase * (110 if emphasized else 80)
                 y = bottom + 18 + (index % 5) * (top - bottom - 36) / 4
                 y += 5 * math.sin(phase * 6.28 + index)
-                size = 28 + (index % 3) * 6
+                size = (34 if emphasized else 28) + (index % 3) * 6
                 if camera is not None:
                     x, y = camera.world_to_screen(x, y)
                     size = camera.transform_size(size)
-                opacity = .72 * math.sin(math.pi * phase)
+                opacity = (.98 if emphasized else .72) * math.sin(math.pi * phase)
                 image.opacify(max(0.0, opacity))
                 crop = min(image.w, image.h) // 2
                 image.clip_draw((image.w - crop) // 2, (image.h - crop) // 2,
@@ -348,6 +349,9 @@ class EchoPlatform:
             height = width * image.h / image.w
             # The walking surface sits 60% up from the bottom of the artwork.
             bottom_offset = self.rect[3] - self.rect[1] - height * .60
+            if self.active:
+                # Deepen the blue so the translucent platform reads against bright clouds.
+                SDL_SetTextureColorMod(image.texture, 105, 190, 255)
             if inactive_image is None:
                 image.opacify(.95 if self.active else .17)
             try:
@@ -355,6 +359,8 @@ class EchoPlatform:
             finally:
                 if inactive_image is None:
                     image.opacify(1.0)
+                if self.active:
+                    SDL_SetTextureColorMod(image.texture, 255, 255, 255)
             return
         left, bottom, right, top = _screen_rect(self.rect, camera)
         scale = camera.zoom if camera is not None else 1.0

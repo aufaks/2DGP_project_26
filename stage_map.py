@@ -132,6 +132,7 @@ class StageMap:
             elif kind == 'StageExit':
                 self.stage_exits.append(StageExit(
                     object_id, rect, item.get('style', 'arch')))
+                self.stage_exits[-1].emphasized = self.path.parent.name == 'world_01'
             elif kind == 'Crank':
                 crank = Crank(object_id, rect, item['target_id'], item.get('interaction_range', 55))
                 crank.image = load_image(str((self.path.parent / item['sprite']).resolve()))
