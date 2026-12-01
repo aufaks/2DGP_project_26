@@ -8,6 +8,7 @@ from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 from asset_cache import load_image
 from cannon_system import CannonSystem
 from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, StageExit, Updraft, WindZone
+from item_system import ItemSystem, StageItem, KeyDoor
 
 
 class StageMap:
@@ -52,6 +53,19 @@ class StageMap:
         self.echo_notice_seconds = 0.0
         self.animation_time = 0.0
         self.images = []
+        self.item_system = ItemSystem(
+            StageItem(item['id'], item['rect'],
+                      load_image(str((self.path.parent / item['sprite']).resolve())),
+                      item.get('icon_clip'), item.get('icon_angle', 0.0))
+            for item in data.get('items', [])
+        )
+        if self.item_system.items:
+            self.item_system.prompt = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt_circle.png'))
+            self.item_system.glow = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'echo_slot_particle.png'))
+            self.item_system.sparkle = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'world02_goal_particle.png'))
+        self.key_doors = [KeyDoor(item['rect'], item['key_id'],
+                                  load_image(str((self.path.parent / item['sprite']).resolve())))
+                          for item in data.get('key_doors', [])]
         for item in data.get('cloud_visuals', []):
             self.cloud_visuals.append((tuple(item['rect']), tuple(item['clip']),
                                        load_image(str((self.path.parent / item['sprite']).resolve()))))
@@ -132,7 +146,7 @@ class StageMap:
             elif kind == 'StageExit':
                 self.stage_exits.append(StageExit(
                     object_id, rect, item.get('style', 'arch')))
-                self.stage_exits[-1].emphasized = self.path.parent.name == 'world_01'
+                self.stage_exits[-1].emphasized = self.path.parent.name in ('world_01', 'world_02')
             elif kind == 'Crank':
                 crank = Crank(object_id, rect, item['target_id'], item.get('interaction_range', 55))
                 crank.image = load_image(str((self.path.parent / item['sprite']).resolve()))
@@ -196,6 +210,10 @@ class StageMap:
 
     def update_mechanisms(self, actors, dt=1 / 60):
         actors = tuple(actors)
+        if getattr(self, 'item_system', None) is not None:
+            self.item_system.update(actors, self, dt)
+            for door in self.key_doors:
+                door.update(self.item_system, dt)
         if self.cannon is not None:
             self.cannon.clear_missing_occupant(actors)
         for crank in self.cranks:
@@ -244,6 +262,9 @@ class StageMap:
 
     def capture_state(self):
         return {
+            'items': self.item_system.snapshot() if hasattr(self, 'item_system') else None,
+            'key_doors': [(door.is_open, door.opening, door.open_progress)
+                          for door in getattr(self, 'key_doors', [])],
             'animation_time': self.animation_time,
             'echo_notice_seconds': self.echo_notice_seconds,
             'doors': {
@@ -286,6 +307,13 @@ class StageMap:
         }
 
     def restore_state(self, state):
+        if getattr(self, 'item_system', None) is not None and state.get('items') is not None:
+            self.item_system.restore(state['items'])
+        for door, values in zip(getattr(self, 'key_doors', []), state.get('key_doors', [])):
+            if isinstance(values, (tuple, list)):
+                door.is_open, door.opening, door.open_progress = values
+            else:
+                door.is_open, door.opening, door.open_progress = values, False, float(values)
         self.animation_time = state['animation_time']
         self.echo_notice_seconds = state['echo_notice_seconds']
         for object_id, values in state['doors'].items():
@@ -322,6 +350,8 @@ class StageMap:
             self.platform_rects.extend(rect for rect, _ in self.lever_steps)
 
     def draw(self, camera=None):
+        for door in self.key_doors:
+            door.draw(camera)
         for wind in self.wind_zones.values():
             wind.draw(camera)
         for draft in self.updrafts:
@@ -347,17 +377,30 @@ class StageMap:
         for rect, image in self.one_way_platforms:
             left, bottom, right, top = rect
             x, y, width, height = (left + right) / 2, (bottom + top) / 2, right - left, top - bottom
+            if self.path.parent.name == 'world_02':
+                # Keep the walking surface at the collision top while showing
+                # the platform's full illustrated depth underneath it.
+                height = max(height, width * image.h / image.w)
+                y = top + height * .20 - height / 2
             if camera is not None:
                 x, y = camera.world_to_screen(x, y)
                 width, height = camera.transform_size(width), camera.transform_size(height)
             image.draw(x, y, width, height)
         for (left, bottom, right, top), image in (() if self.clouds_are_combined else self.cloud_platforms):
-            # The collision surface is the top of a deeper cloud illustration.
-            x, y, width, height = (left + right) / 2, top - 27, right - left, 54
+            if self.path.parent.name == 'world_02':
+                # This crop removes the cloud's transparent border. Its top
+                # is the collision surface, with aspect ratio preserved.
+                source = (15, 132, 2141, 421)
+                width = right - left
+                height = width * source[3] / source[2]
+                x, y = (left + right) / 2, top - height / 2
+            else:
+                source = self.cloud_sprite_clip
+                x, y, width, height = (left + right) / 2, top - 27, right - left, 54
             if camera is not None:
                 x, y = camera.world_to_screen(x, y)
                 width, height = camera.transform_size(width), camera.transform_size(height)
-            image.clip_draw(*self.cloud_sprite_clip, x, y, width, height)
+            image.clip_draw(*source, x, y, width, height)
         for (left, bottom, right, top), source, image in self.cloud_visuals:
             x, y, width, height = (left+right)/2, (bottom+top)/2, right-left, top-bottom
             if camera is not None:
@@ -375,6 +418,7 @@ class StageMap:
             platform.draw(camera)
         for platform in self.moving_platforms.values():
             platform.draw(camera)
+        self.item_system.draw(camera, self.animation_time)
 
     def _draw_ruin_geometry(self, rect, camera):
         left, bottom, right, top = rect
@@ -454,7 +498,7 @@ class StageMap:
         extras = ([cannon.button] + ([] if cannon.broken else [cannon.wall])) if cannon else []
         return self.collision_rects + self.platform_rects + extras + [
             door.rect for door in self.doors.values() if not door.is_open
-        ]
+        ] + [door.rect for door in getattr(self, 'key_doors', []) if not door.is_open]
 
     def _slope_surface_at(self, x):
         surfaces = []

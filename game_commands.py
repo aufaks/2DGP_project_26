@@ -6,6 +6,8 @@ class PlayerCommand:
     move_x: int = 0
     jump_pressed: bool = False
     interact_held: bool = False
+    item_drop_pressed: bool = False
+    item_use_pressed: bool = False
 
 
 @dataclass(frozen=True)

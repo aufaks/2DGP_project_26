@@ -16,6 +16,7 @@ from camera import Camera, OffsetCamera
 from echo_character import EchoCharacter
 from game_commands import PlayerCommand
 from echo_slot_ui import EchoSlotUI, load_echo_slot_font
+from item_slot_ui import ItemSlotUI
 from game_over_effect import GameOverEffect
 from hold_action_effect import draw_hold_action_effect
 from hold_key_tracker import HoldKeyTracker
@@ -53,6 +54,7 @@ GAME_OVER_DURATION = 0.6
 camera = Camera(1280, 720, zoom=1.0)
 echo_slot_font = None
 echo_slot_ui = None
+item_slot_ui = None
 world_number = 1
 stage_number = 1
 game_complete = False
@@ -169,6 +171,8 @@ def stop_echo_playback():
     global active_echo, active_echo_hotkey
 
     if active_echo is not None:
+        if level_map is not None and hasattr(level_map, 'item_system'):
+            level_map.item_system.drop(active_echo)
         game_world.remove_object(active_echo)
     active_echo = None
     active_echo_hotkey = None
@@ -352,7 +356,7 @@ def reset_world(*, keep_recording=False, play_entry=False):
         level_map.pixel_width,
         level_map.pixel_height,
         level_map.background_path,
-        tint=(195, 207, 222) if world_number == 1 else None,
+        tint={1: (195, 207, 222), 2: (190, 204, 194)}.get(world_number),
     )
     game_world.add_object(stage_background, 0)
     game_world.add_object(level_map, 1)
@@ -461,9 +465,6 @@ def update_world(dt):
         screen = 'game_over'
         return
 
-    if active_echo is not None and active_echo.finished:
-        stop_echo_playback()
-
     if level_map is not None and player is not None:
         actors = [player]
         if active_echo is not None:
@@ -471,6 +472,9 @@ def update_world(dt):
         if recording_echo is not None:
             actors.append(recording_echo)
         level_map.update_mechanisms(actors, dt)
+
+    if active_echo is not None and active_echo.finished:
+        stop_echo_playback()
 
     if player is not None and level_map is not None:
         camera_target = recording_echo or player
@@ -545,10 +549,12 @@ def render_world():
     if level_map is not None and player is not None:
         if level_map.echo_unlocked:
             echo_slot_ui.draw(action_recorder, active_echo, world_number)
+        if world_number >= 2 and item_slot_ui is not None:
+            item_slot_ui.draw(level_map.item_system.held)
     update_canvas()
 
 def main():
-    global running, echo_slot_font, echo_slot_ui, screen, title_screen, stage_select
+    global running, echo_slot_font, echo_slot_ui, item_slot_ui, screen, title_screen, stage_select
     global pause_menu, game_over_effect, screen_edge_effect
     running = True
     open_canvas(1280, 720)
@@ -556,6 +562,7 @@ def main():
     configure_game_window()
     echo_slot_font = load_echo_slot_font()
     echo_slot_ui = EchoSlotUI()
+    item_slot_ui = ItemSlotUI()
     title_screen = TitleScreen()
     stage_select = StageSelect()
     pause_menu = PauseMenu()

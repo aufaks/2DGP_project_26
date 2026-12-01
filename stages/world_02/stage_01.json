@@ -1,0 +1,205 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "player_spawn": [
+    80,
+    82
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      1280,
+      82
+    ],
+    [
+      857,
+      511,
+      1125,
+      560
+    ],
+    [
+      1081,
+      200,
+      1280,
+      251
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        0,
+        8,
+        320,
+        95
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        320,
+        8,
+        640,
+        95
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        640,
+        8,
+        960,
+        95
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        960,
+        8,
+        1280,
+        95
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        857,
+        511,
+        1125,
+        560
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        1081,
+        200,
+        1280,
+        251
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    }
+  ],
+  "one_way_platforms": [
+    {
+      "rect": [
+        0,
+        218,
+        194,
+        231
+      ],
+      "sprite": "../../sprite/world02_one_way_platform.png"
+    }
+  ],
+  "cloud_platforms": [
+    {
+      "rect": [
+        240,
+        330,
+        469,
+        375
+      ],
+      "sprite": "../../sprite/cloud_platform_natural.png"
+    },
+    {
+      "rect": [
+        525,
+        425,
+        755,
+        470
+      ],
+      "sprite": "../../sprite/cloud_platform_natural.png"
+    }
+  ],
+  "cloud_sprite_clip": [
+    183,
+    854,
+    1176,
+    110
+  ],
+  "items": [
+    {
+      "id": "world02_key",
+      "rect": [
+        956,
+        560,
+        1032,
+        612
+      ],
+      "sprite": "../../sprite/stage21_key.png",
+      "icon_clip": [
+        569,
+        75,
+        1028,
+        569
+      ],
+      "icon_angle": -0.65
+    }
+  ],
+  "key_doors": [
+    {
+      "rect": [
+        1081,
+        82,
+        1126,
+        201
+      ],
+      "key_id": "world02_key",
+      "sprite": "../../sprite/stage21_key_door.png"
+    }
+  ],
+  "objects": [
+    {
+      "id": "world02_exit",
+      "type": "StageExit",
+      "rect": [
+        1250,
+        82,
+        1280,
+        200
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ]
+}

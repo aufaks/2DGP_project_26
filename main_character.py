@@ -90,6 +90,9 @@ class MainCharacter:
         self.state = 'IDLE' if self.grounded else 'FALL'
         self.animation_time = 0.0
         self._jump_pressed = False
+        self._item_drop_pressed = False
+        self._item_use_pressed = False
+        self._item_interact_was_held = False
         self._pending_command = None
         self.last_command = PlayerCommand()
         self.frozen = False
@@ -97,7 +100,12 @@ class MainCharacter:
 
     def handle_event(self, event):
         if event.type == SDL_KEYDOWN:
+            first_press = event.key not in self.pressed_keys
             self.pressed_keys.add(event.key)
+            if first_press and event.key == SDLK_q:
+                self._item_drop_pressed = True
+            if first_press and event.key == SDLK_f:
+                self._item_use_pressed = True
             cannon = getattr(self.collision_map, 'cannon', None)
             if event.key == SDLK_SPACE and cannon is not None and cannon.occupant is self and not cannon.flying:
                 self._jump_pressed = True
@@ -120,8 +128,12 @@ class MainCharacter:
                 move_x=move_x,
                 jump_pressed=self._jump_pressed,
                 interact_held=SDLK_e in self.pressed_keys,
+                item_drop_pressed=self._item_drop_pressed,
+                item_use_pressed=self._item_use_pressed,
             )
             self._jump_pressed = False
+            self._item_drop_pressed = False
+            self._item_use_pressed = False
         return self._pending_command
 
     def capture_pose(self):
