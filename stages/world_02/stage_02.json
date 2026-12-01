@@ -1,0 +1,139 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "background": "../../sprite/stage22_background.png",
+  "player_spawn": [
+    70,
+    316
+  ],
+  "collision_rects": [
+    [
+      0,
+      275,
+      307,
+      316
+    ],
+    [
+      487,
+      0,
+      1280,
+      41
+    ],
+    [
+      870,
+      41,
+      1033,
+      570
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        0,
+        256,
+        307,
+        318
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        487,
+        -22,
+        807,
+        43
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        807,
+        -22,
+        1127,
+        43
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        1127,
+        -22,
+        1447,
+        43
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    },
+    {
+      "path": "../../sprite/stage22_wall.png",
+      "rect": [
+        870,
+        41,
+        1033,
+        570
+      ],
+      "source": [
+        274,
+        13,
+        465,
+        1510
+      ]
+    }
+  ],
+  "light_plant": {
+    "lamp_position": [
+      267,
+      377
+    ],
+    "plant_position": [
+      760,
+      41
+    ],
+    "initial_top": 120,
+    "max_top": 510,
+    "lamp_sprite": "../../sprite/stage22_lamp.png",
+    "crown_sprite": "../../sprite/stage22_plant.png",
+    "vine_sprite": "../../sprite/stage22_vine.png",
+    "beam_sprite": "../../sprite/stage22_beam.png"
+  },
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [
+        1250,
+        41,
+        1280,
+        180
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ]
+}

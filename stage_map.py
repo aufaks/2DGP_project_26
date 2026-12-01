@@ -9,6 +9,7 @@ from asset_cache import load_image
 from cannon_system import CannonSystem
 from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, StageExit, Updraft, WindZone
 from item_system import ItemSystem, StageItem, KeyDoor
+from light_plant import LightPlant
 
 
 class StageMap:
@@ -66,6 +67,14 @@ class StageMap:
         self.key_doors = [KeyDoor(item['rect'], item['key_id'],
                                   load_image(str((self.path.parent / item['sprite']).resolve())))
                           for item in data.get('key_doors', [])]
+        light_config = data.get('light_plant')
+        self.light_plant = None
+        if light_config:
+            sprite_paths = [light_config[name] for name in ('lamp_sprite', 'crown_sprite', 'vine_sprite', 'beam_sprite')]
+            images = [load_image(str((self.path.parent / path).resolve())) for path in sprite_paths]
+            images.append(load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt_circle.png')))
+            images.append(load_image(str(Path(__file__).resolve().parent / 'sprite' / 'stage22_controls.png')))
+            self.light_plant = LightPlant(light_config, images)
         for item in data.get('cloud_visuals', []):
             self.cloud_visuals.append((tuple(item['rect']), tuple(item['clip']),
                                        load_image(str((self.path.parent / item['sprite']).resolve()))))
@@ -210,6 +219,8 @@ class StageMap:
 
     def update_mechanisms(self, actors, dt=1 / 60):
         actors = tuple(actors)
+        if getattr(self, 'light_plant', None) is not None:
+            self.light_plant.update(actors, dt)
         if getattr(self, 'item_system', None) is not None:
             self.item_system.update(actors, self, dt)
             for door in self.key_doors:
@@ -262,6 +273,7 @@ class StageMap:
 
     def capture_state(self):
         return {
+            'light_plant': self.light_plant.snapshot() if getattr(self, 'light_plant', None) else None,
             'items': self.item_system.snapshot() if hasattr(self, 'item_system') else None,
             'key_doors': [(door.is_open, door.opening, door.open_progress)
                           for door in getattr(self, 'key_doors', [])],
@@ -307,6 +319,8 @@ class StageMap:
         }
 
     def restore_state(self, state):
+        if getattr(self, 'light_plant', None) is not None and state.get('light_plant') is not None:
+            self.light_plant.restore(state['light_plant'])
         if getattr(self, 'item_system', None) is not None and state.get('items') is not None:
             self.item_system.restore(state['items'])
         for door, values in zip(getattr(self, 'key_doors', []), state.get('key_doors', [])):
@@ -366,6 +380,8 @@ class StageMap:
                 image.draw(x, y, width, height)
             else:
                 image.clip_draw(*source, x, y, width, height)
+        if self.light_plant is not None:
+            self.light_plant.draw(camera)
         if self.cannon is not None:
             self.cannon.draw(camera)
         if not self.images:
@@ -496,7 +512,8 @@ class StageMap:
     def solid_rects(self):
         cannon = getattr(self, 'cannon', None)
         extras = ([cannon.button] + ([] if cannon.broken else [cannon.wall])) if cannon else []
-        return self.collision_rects + self.platform_rects + extras + [
+        plant = getattr(self, 'light_plant', None)
+        return self.collision_rects + self.platform_rects + extras + ([plant.platform] if plant else []) + [
             door.rect for door in self.doors.values() if not door.is_open
         ] + [door.rect for door in getattr(self, 'key_doors', []) if not door.is_open]
 

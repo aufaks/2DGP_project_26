@@ -130,6 +130,7 @@ class MainCharacter:
                 interact_held=SDLK_e in self.pressed_keys,
                 item_drop_pressed=self._item_drop_pressed,
                 item_use_pressed=self._item_use_pressed,
+                aim_y=int(SDLK_w in self.pressed_keys) - int(SDLK_s in self.pressed_keys),
             )
             self._jump_pressed = False
             self._item_drop_pressed = False
@@ -186,6 +187,9 @@ class MainCharacter:
         if cannon is not None and cannon.update_actor(self, command, dt):
             return
         move_x = command.move_x
+        spot = getattr(self.collision_map, 'light_plant', None)
+        if spot is not None and spot.controller is self:
+            move_x = 0
         if command.jump_pressed and self.grounded:
             self.grounded = False
             self.velocity_y = self.JUMP_SPEED

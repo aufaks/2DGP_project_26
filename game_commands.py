@@ -8,6 +8,7 @@ class PlayerCommand:
     interact_held: bool = False
     item_drop_pressed: bool = False
     item_use_pressed: bool = False
+    aim_y: int = 0
 
 
 @dataclass(frozen=True)
