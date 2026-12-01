@@ -1,7 +1,11 @@
-"""Single-slot inventory and stage item placement."""
+"""Stage inventory, echo holograms, and item placement."""
+from copy import copy
 import math
 
-from sdl2 import SDL_SetTextureColorMod
+from sdl2 import (
+    SDL_BLENDMODE_ADD, SDL_BLENDMODE_BLEND, SDL_SetTextureAlphaMod,
+    SDL_SetTextureBlendMode, SDL_SetTextureColorMod,
+)
 
 
 class StageItem:
@@ -12,6 +16,27 @@ class StageItem:
         self.velocity_y = 0.0
         self.icon_clip = tuple(icon_clip) if icon_clip else None
         self.icon_angle = icon_angle
+        self.hologram_color = None
+        self.hologram_owner = None
+
+    def draw_with_hologram(self, draw):
+        if self.hologram_color is None:
+            draw()
+            return
+
+        texture = self.image.texture
+        try:
+            SDL_SetTextureColorMod(texture, *self.hologram_color)
+            SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_ADD)
+            SDL_SetTextureAlphaMod(texture, 72)
+            draw()
+            SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND)
+            SDL_SetTextureAlphaMod(texture, 155)
+            draw()
+        finally:
+            SDL_SetTextureColorMod(texture, 255, 255, 255)
+            SDL_SetTextureAlphaMod(texture, 255)
+            SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND)
 
     def draw(self, camera=None, animation_time=0.0, glow=None, sparkle=None):
         left, bottom, right, top = self.rect
@@ -26,7 +51,7 @@ class StageItem:
         if camera is not None:
             x, y = camera.world_to_screen(x, y)
             width, height = camera.transform_size(width), camera.transform_size(height)
-        if glow is not None:
+        if glow is not None and self.hologram_color is None:
             try:
                 SDL_SetTextureColorMod(glow.texture, 255, 217, 105)
                 glow.opacify(.5 + .1 * math.sin(animation_time * 2.5))
@@ -34,11 +59,9 @@ class StageItem:
             finally:
                 glow.opacify(1.0)
                 SDL_SetTextureColorMod(glow.texture, 255, 255, 255)
-        if self.icon_clip:
-            self.image.clip_draw(*self.icon_clip, x, y, width, height)
-        else:
-            self.image.draw(x, y, width, height)
-        if sparkle is not None:
+        self.draw_with_hologram(
+            lambda: self._draw_sprite(x, y, width, height))
+        if sparkle is not None and self.hologram_color is None:
             crop = min(sparkle.w, sparkle.h) // 2
             size = camera.transform_size(25) if camera is not None else 25
             try:
@@ -51,63 +74,149 @@ class StageItem:
             finally:
                 sparkle.opacify(1.0)
 
+    def _draw_sprite(self, x, y, width, height):
+        if self.icon_clip:
+            self.image.clip_draw(*self.icon_clip, x, y, width, height)
+        else:
+            self.image.draw(x, y, width, height)
+
 
 class ItemSystem:
     def __init__(self, items=()):
         self.items = list(items)
         self.held = None
         self.owner = None
+        self.echo_held = []
+        self.echo_holograms = []
         self.prompt = None
         self.nearby = None
         self.glow = None
         self.sparkle = None
 
+    def held_for(self, actor):
+        echo_item = self._get_actor_item(self.echo_held, actor)
+        if echo_item is not None:
+            return echo_item
+        return self.held if self.owner is actor else None
+
+    def held_items(self):
+        if self.held is not None and self.owner is not None:
+            yield self.owner, self.held
+        yield from self.echo_held
+
+    def find_source_item(self, item_id):
+        if (self.held is not None and self.held.item_id == item_id
+                and self.held.hologram_owner is None):
+            return self.held
+        return next((item for item in self.items
+                     if item.item_id == item_id
+                     and item.hologram_owner is None), None)
+
+    def create_hologram_copy(self, actor, item, color):
+        self.remove_echo_items(actor)
+        hologram = copy(item)
+        hologram.hologram_color = tuple(color)
+        hologram.hologram_owner = actor
+        self.echo_holograms.append((actor, hologram))
+        self.echo_held.append((actor, hologram))
+        return hologram
+
+    def remove_echo_items(self, actor):
+        self._pop_actor_item(self.echo_held, actor)
+        hologram = self._pop_actor_item(self.echo_holograms, actor)
+        if hologram is not None:
+            self.items = [item for item in self.items if item is not hologram]
+
+    @staticmethod
+    def _get_actor_item(entries, actor):
+        return next((item for owner, item in entries if owner is actor), None)
+
+    @staticmethod
+    def _set_actor_item(entries, actor, item):
+        for index, (owner, _) in enumerate(entries):
+            if owner is actor:
+                entries[index] = (actor, item)
+                return
+        entries.append((actor, item))
+
+    @staticmethod
+    def _pop_actor_item(entries, actor):
+        for index, (owner, item) in enumerate(entries):
+            if owner is actor:
+                del entries[index]
+                return item
+        return None
+
     def pickup(self, actor):
-        if self.held is not None:
+        if self.held_for(actor) is not None:
             return False
         left, bottom, right, top = actor.get_collision_box()
         candidates = []
         for item in self.items:
+            if (item.hologram_owner is not None
+                    and item.hologram_owner is not actor):
+                continue
             il, ib, ir, it = item.rect
             dx, dy = max(il - right, left - ir, 0), max(ib - top, bottom - it, 0)
             if dx * dx + dy * dy <= 45 ** 2:
                 candidates.append((dx * dx + dy * dy, item))
         if not candidates:
             return False
-        self.held = min(candidates, key=lambda entry: entry[0])[1]
-        self.items.remove(self.held)
-        self.owner = actor
+        item = min(candidates, key=lambda entry: entry[0])[1]
+        self.items.remove(item)
+        if item.hologram_owner is actor:
+            self._set_actor_item(self.echo_held, actor, item)
+        elif self.held is None:
+            self.held = item
+            self.owner = actor
+        else:
+            self.items.append(item)
+            return False
         return True
 
     def drop(self, actor):
+        hologram = self._pop_actor_item(self.echo_held, actor)
+        if hologram is not None:
+            self._place_item(hologram, actor)
+            self.items.append(hologram)
+            return True
         if self.held is None or self.owner is not actor:
             return False
-        left, bottom, right, top = self.held.rect
-        width, height = right - left, top - bottom
-        self.held.rect = (actor.x - width / 2, actor.y,
-                          actor.x + width / 2, actor.y + height)
-        self.held.velocity_y = 0.0
+
+        self._place_item(self.held, actor)
         self.items.append(self.held)
         self.held = None
         self.owner = None
         return True
 
+    @staticmethod
+    def _place_item(item, actor):
+        left, bottom, right, top = item.rect
+        width, height = right - left, top - bottom
+        item.rect = (actor.x - width / 2, actor.y,
+                     actor.x + width / 2, actor.y + height)
+        item.velocity_y = 0.0
+
     def use(self, actor, stage):
-        # Individual item types may implement use; passive items need no handler.
-        handler = getattr(self.held, 'use', None) if self.owner is actor else None
+        handler = getattr(self.held_for(actor), 'use', None)
         return bool(handler(actor, stage)) if callable(handler) else False
 
     def snapshot(self):
-        return (tuple((item, item.rect, item.velocity_y) for item in self.items),
+        stage_items = (item for item in self.items
+                       if item.hologram_owner is None)
+        return (tuple((item, item.rect, item.velocity_y) for item in stage_items),
                 (self.held, self.held.rect, self.owner, self.held.velocity_y) if self.held is not None else None)
 
     def restore(self, state):
         items, held = state
+        holograms = [item for item in self.items
+                     if item.hologram_owner is not None]
         self.items = []
         for item, rect, velocity_y in items:
             item.rect = rect
             item.velocity_y = velocity_y
             self.items.append(item)
+        self.items.extend(item for item in holograms if item not in self.items)
         self.held = held[0] if held is not None else None
         self.owner = held[2] if held is not None else None
         if held is not None:
@@ -131,9 +240,12 @@ class ItemSystem:
             command = getattr(actor, 'last_command', None)
             if command is None:
                 continue
-            if self.held is None:
+            if self.held_for(actor) is None:
                 al, ab, ar, at = actor.get_collision_box()
                 for item in self.items:
+                    if (item.hologram_owner is not None
+                            and item.hologram_owner is not actor):
+                        continue
                     left, bottom, right, top = item.rect
                     dx, dy = max(left - ar, al - right, 0), max(bottom - at, ab - top, 0)
                     if dx * dx + dy * dy <= 45 ** 2:
@@ -160,18 +272,28 @@ class ItemSystem:
             # The original artwork has a wide transparent margin.
             self.prompt.clip_draw(501, 243, 534, 541, x, y, size, size)
         if self.held is not None and self.owner is not None:
-            image = self.held.image
-            x, y = self.owner.x, self.owner.y + 82
-            width = 40
-            clip = self.held.icon_clip
-            height = width * (clip[3] / clip[2] if clip else image.h / image.w)
-            if camera is not None:
-                x, y = camera.world_to_screen(x, y)
-                width, height = camera.transform_size(width), camera.transform_size(height)
-            if clip:
-                image.clip_draw(*clip, x, y, width, height)
-            else:
-                image.draw(x, y, width, height)
+            self._draw_held_item(self.held, self.owner, camera)
+        for actor, item in self.echo_held:
+            self._draw_held_item(item, actor, camera)
+
+    @staticmethod
+    def _draw_held_item(item, owner, camera):
+        image = item.image
+        x, y = owner.x, owner.y + 82
+        width = 40
+        clip = item.icon_clip
+        height = width * (clip[3] / clip[2] if clip else image.h / image.w)
+        if camera is not None:
+            x, y = camera.world_to_screen(x, y)
+            width, height = camera.transform_size(width), camera.transform_size(height)
+        item.draw_with_hologram(
+            lambda: item._draw_sprite(x, y, width, height))
+
+
+class WateringCan(StageItem):
+    def use(self, actor, stage):
+        plants = getattr(stage, 'water_plants', None)
+        return plants.activate_at(actor) if plants is not None else False
 
 
 class KeyDoor:
@@ -184,11 +306,15 @@ class KeyDoor:
     def update(self, items, dt=1 / 60):
         if self.is_open:
             return
-        if not self.opening and items.held is not None and items.held.item_id == self.key_id and items.owner is not None:
+        if not self.opening:
             left, bottom, right, top = self.rect
-            al, ab, ar, at = items.owner.get_collision_box()
-            if ar >= left - 3 and al <= right + 3 and at > bottom and ab < top:
-                self.opening = True
+            for owner, item in items.held_items():
+                if item.item_id != self.key_id:
+                    continue
+                al, ab, ar, at = owner.get_collision_box()
+                if ar >= left - 3 and al <= right + 3 and at > bottom and ab < top:
+                    self.opening = True
+                    break
         if self.opening:
             self.open_progress = min(1.0, self.open_progress + max(dt, 0) / .45)
             if self.open_progress >= 1.0:

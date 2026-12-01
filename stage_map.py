@@ -8,8 +8,9 @@ from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 from asset_cache import load_image
 from cannon_system import CannonSystem
 from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, StageExit, Updraft, WindZone
-from item_system import ItemSystem, StageItem, KeyDoor
+from item_system import ItemSystem, StageItem, KeyDoor, WateringCan
 from light_plant import LightPlant
+from water_plants import WaterPlants
 
 
 class StageMap:
@@ -29,6 +30,7 @@ class StageMap:
                 raise ValueError(f'No background configured for {self.path.name}')
         self.background_path = (self.path.parent / background).resolve()
         self.pixel_width, self.pixel_height = data['size']
+        self.camera_zoom = data.get('camera_zoom', 1.0)
         self.player_spawn = tuple(data['player_spawn'])
         self.character_scale = data.get('character_scale', 1.0)
         self.collision_rects = [tuple(rect) for rect in data.get('collision_rects', [])]
@@ -55,7 +57,7 @@ class StageMap:
         self.animation_time = 0.0
         self.images = []
         self.item_system = ItemSystem(
-            StageItem(item['id'], item['rect'],
+            (WateringCan if item.get('type') == 'watering_can' else StageItem)(item['id'], item['rect'],
                       load_image(str((self.path.parent / item['sprite']).resolve())),
                       item.get('icon_clip'), item.get('icon_angle', 0.0))
             for item in data.get('items', [])
@@ -75,6 +77,23 @@ class StageMap:
             images.append(load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt_circle.png')))
             images.append(load_image(str(Path(__file__).resolve().parent / 'sprite' / 'stage22_controls.png')))
             self.light_plant = LightPlant(light_config, images)
+        water_config = data.get('water_plants')
+        self.water_plants = None
+        if water_config:
+            images = [load_image(str((self.path.parent / water_config[key]).resolve()))
+                      for key in ('crown_sprite', 'vine_sprite', 'sparkle_sprite')]
+            images.append(load_image(str(Path(__file__).resolve().parent / 'sprite' / 'stage23_key_f.png')))
+            self.water_plants = WaterPlants(water_config, *images)
+        self.glass_walls = []
+        for wall in data.get('glass_walls', []):
+            self.glass_walls.append((tuple(wall['rect']),
+                load_image(str((self.path.parent / wall['sprite']).resolve())),
+                tuple(wall['clip']) if wall.get('clip') else None))
+        self.lasers = []
+        for laser in data.get('lasers', []):
+            self.lasers.append((tuple(laser['rect']), tuple(laser.get('visual_rect', laser['rect'])),
+                                load_image(str((self.path.parent / laser['sprite']).resolve())),
+                                tuple(laser['clip']) if laser.get('clip') else None))
         for item in data.get('cloud_visuals', []):
             self.cloud_visuals.append((tuple(item['rect']), tuple(item['clip']),
                                        load_image(str((self.path.parent / item['sprite']).resolve()))))
@@ -225,6 +244,14 @@ class StageMap:
             self.item_system.update(actors, self, dt)
             for door in self.key_doors:
                 door.update(self.item_system, dt)
+        if getattr(self, 'water_plants', None) is not None:
+            self.water_plants.holder = next(
+                (actor for actor in actors
+                 if not getattr(actor, 'frozen', False)
+                 and isinstance(self.item_system.held_for(actor), WateringCan)),
+                None,
+            )
+            self.water_plants.update(actors, dt)
         if self.cannon is not None:
             self.cannon.clear_missing_occupant(actors)
         for crank in self.cranks:
@@ -271,8 +298,16 @@ class StageMap:
                           for plate in self.pressure_plates)
             door.update(pressed, actors)
 
+    def touches_lethal_laser(self, actor):
+        if actor is None or getattr(actor, 'is_echo', False):
+            return False
+        left, bottom, right, top = actor.get_collision_box()
+        return any(right > l and left < r and top > b and bottom < t
+                   for (l, b, r, t), _, _, _ in self.lasers)
+
     def capture_state(self):
         return {
+            'water_plants': self.water_plants.snapshot() if getattr(self, 'water_plants', None) else None,
             'light_plant': self.light_plant.snapshot() if getattr(self, 'light_plant', None) else None,
             'items': self.item_system.snapshot() if hasattr(self, 'item_system') else None,
             'key_doors': [(door.is_open, door.opening, door.open_progress)
@@ -319,6 +354,8 @@ class StageMap:
         }
 
     def restore_state(self, state):
+        if getattr(self, 'water_plants', None) is not None and state.get('water_plants') is not None:
+            self.water_plants.restore(state['water_plants'])
         if getattr(self, 'light_plant', None) is not None and state.get('light_plant') is not None:
             self.light_plant.restore(state['light_plant'])
         if getattr(self, 'item_system', None) is not None and state.get('items') is not None:
@@ -382,6 +419,39 @@ class StageMap:
                 image.clip_draw(*source, x, y, width, height)
         if self.light_plant is not None:
             self.light_plant.draw(camera)
+        if self.water_plants is not None:
+            self.water_plants.draw(camera)
+        for (left, bottom, right, top), image, clip in self.glass_walls:
+            x, y, width, height = (left + right) / 2, (bottom + top) / 2, right - left, top - bottom
+            if camera:
+                x, y = camera.world_to_screen(x, y)
+                width, height = camera.transform_size(width), camera.transform_size(height)
+            if clip:
+                image.clip_draw(*clip, x, y, width, height)
+            else:
+                image.draw(x, y, width, height)
+        for (beam_left, beam_bottom, beam_right, beam_top), (left, bottom, right, top), image, clip in self.lasers:
+            if camera:
+                beam_left, beam_bottom = camera.world_to_screen(beam_left, beam_bottom)
+                beam_right, beam_top = camera.world_to_screen(beam_right, beam_top)
+            center = (beam_bottom + beam_top) / 2
+            thickness = beam_top - beam_bottom
+            SDL_SetRenderDrawBlendMode(pico2d_core.renderer, SDL_BLENDMODE_BLEND)
+            draw_rectangle(beam_left, center - thickness * 2, beam_right, center + thickness * 2,
+                           255, 38, 25, 38, filled=True)
+            draw_rectangle(beam_left, center - thickness / 2, beam_right, center + thickness / 2,
+                           255, 35, 25, 210, filled=True)
+            draw_rectangle(beam_left, center - thickness / 6, beam_right, center + thickness / 6,
+                           255, 225, 190, 245, filled=True)
+            x, y = (left + right) / 2, (bottom + top) / 2
+            width, height = right - left, top - bottom
+            if camera:
+                x, y = camera.world_to_screen(x, y)
+                width, height = camera.transform_size(width), camera.transform_size(height)
+            if clip:
+                image.clip_draw(*clip, x, y, width, height)
+            else:
+                image.draw(x, y, width, height)
         if self.cannon is not None:
             self.cannon.draw(camera)
         if not self.images:
@@ -513,7 +583,8 @@ class StageMap:
         cannon = getattr(self, 'cannon', None)
         extras = ([cannon.button] + ([] if cannon.broken else [cannon.wall])) if cannon else []
         plant = getattr(self, 'light_plant', None)
-        return self.collision_rects + self.platform_rects + extras + ([plant.platform] if plant else []) + [
+        waters = getattr(self, 'water_plants', None)
+        return self.collision_rects + self.platform_rects + extras + ([plant.platform] if plant else []) + (waters.platforms if waters else []) + [
             door.rect for door in self.doors.values() if not door.is_open
         ] + [door.rect for door in getattr(self, 'key_doors', []) if not door.is_open]
 
@@ -574,6 +645,8 @@ class StageMap:
         left = x - width / 2
         right = x + width / 2
         surfaces = self.solid_rects + [rect for rect, _ in getattr(self, 'one_way_platforms', [])]
+        if not is_echo:
+            surfaces += [rect for rect, _, _ in getattr(self, 'glass_walls', [])]
         if is_echo:
             surfaces += [rect for rect, _ in getattr(self, 'cloud_platforms', [])]
         for rect_left, rect_bottom, rect_right, rect_top in surfaces:
@@ -596,6 +669,8 @@ class StageMap:
         solid_rects = self.solid_rects + (
             [rect for rect, _ in getattr(self, 'cloud_platforms', [])] if is_echo else []
         )
+        if not is_echo:
+            solid_rects += [rect for rect, _, _ in getattr(self, 'glass_walls', [])]
         was_supported = self.is_supported(x, y, width, is_echo=is_echo)
 
         if dx:

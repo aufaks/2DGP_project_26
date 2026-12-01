@@ -1,0 +1,210 @@
+{
+  "size": [
+    1476,
+    830
+  ],
+  "camera_zoom": 0.8674698795180723,
+  "background": "../../sprite/stage23_background.png",
+  "player_spawn": [
+    118,
+    151
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      1476,
+      151
+    ],
+    [
+      317.14136013131406,
+      284.15723140194444,
+      463.85863986868594,
+      680
+    ],
+    [
+      1190,
+      151,
+      1378,
+      239
+    ],
+    [
+      1190,
+      638,
+      1476,
+      680
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/stage23_right_pedestal.png",
+      "rect": [
+        1190,
+        109.64674868189806,
+        1378,
+        239
+      ],
+      "source": [
+        199,
+        95,
+        1138,
+        783
+      ]
+    },
+    {
+      "path": "../../sprite/stage23_wall_rebuilt.png",
+      "rect": [
+        317.14136013131406,
+        284.15723140194444,
+        463.85863986868594,
+        680
+      ],
+      "source": [
+        119,
+        12,
+        649,
+        1751
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        0,
+        -7.142857142857139,
+        738,
+        151
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        738,
+        -7.142857142857139,
+        1476,
+        151
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        1190,
+        618.7142857142857,
+        1476,
+        680
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    }
+  ],
+  "glass_walls": [
+    {
+      "rect": [
+        317.14136013131406,
+        151,
+        463.85863986868594,
+        284.15723140194444
+      ],
+      "sprite": "../../sprite/stage23_glass_complete.png",
+      "clip": [
+        55,
+        70,
+        1201,
+        1090
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "watering_can",
+      "type": "watering_can",
+      "rect": [
+        1248,
+        239,
+        1303,
+        289
+      ],
+      "sprite": "../../sprite/stage23_can.png",
+      "icon_clip": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    }
+  ],
+  "water_plants": {
+    "positions": [
+      208,
+      580,
+      738,
+      896,
+      1054
+    ],
+    "base_y": 151,
+    "initial_top": 175,
+    "maximum_top": 620,
+    "crown_sprite": "../../sprite/stage23_crown.png",
+    "vine_sprite": "../../sprite/stage22_vine.png",
+    "sparkle_sprite": "../../sprite/world02_goal_particle.png",
+    "crown_clip": [
+      0,
+      174,
+      2160,
+      370
+    ]
+  },
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [
+        1446,
+        680,
+        1476,
+        830
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ],
+  "lasers": [
+    {
+      "rect": [
+        481.85863986868594,
+        386.5,
+        1476,
+        392.5
+      ],
+      "visual_rect": [
+        457.85863986868594,
+        380.1559139784946,
+        481.85863986868594,
+        398.8440860215054
+      ],
+      "sprite": "../../sprite/stage23_laser_emitter.png",
+      "clip": [
+        292,
+        9,
+        1116,
+        869
+      ]
+    }
+  ]
+}

@@ -30,72 +30,72 @@
   ],
   "images": [
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         0,
-        256,
+        247.79359925788498,
         307,
-        318
+        316
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         487,
-        -22,
+        -30.09461966604823,
         807,
-        43
+        41
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         807,
-        -22,
+        -30.09461966604823,
         1127,
-        43
+        41
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         1127,
-        -22,
+        -30.09461966604823,
         1447,
-        43
+        41
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
       "path": "../../sprite/stage22_wall.png",
       "rect": [
         870,
-        41,
+        37,
         1033,
-        570
+        566
       ],
       "source": [
         274,

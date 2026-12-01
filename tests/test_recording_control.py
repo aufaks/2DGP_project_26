@@ -11,6 +11,7 @@ import game_world
 import main
 from action_recorder import ActionRecorder
 from game_commands import ActorPose, PlayerCommand
+from item_system import ItemSystem, StageItem
 from main_character import MainCharacter
 
 
@@ -133,6 +134,88 @@ class RecordingControlTests(unittest.TestCase):
                 self.assertNotIn(echo, layers[3])
                 self.assertTrue(recorder.has_recording)
 
+    def test_recording_and_playback_echo_start_with_the_players_held_item(self):
+        image = SimpleNamespace()
+        player = MainCharacter(x=200, y=136, collision_map=None,
+                               sprite_images=(image, image, image))
+        item = StageItem('test_item', (180, 136, 220, 176), image)
+        item_system = ItemSystem([item])
+        item_system.items.remove(item)
+        item_system.held = item
+        item_system.owner = player
+
+        class ItemMap(FlatMap):
+            def __init__(self):
+                self.item_system = item_system
+
+            def capture_state(self):
+                return self.item_system.snapshot()
+
+            def restore_state(self, state):
+                self.item_system.restore(state)
+
+        stage = ItemMap()
+        player.collision_map = stage
+        recorder = ActionRecorder()
+        layers = [[] for _ in range(6)]
+        layers[3].append(player)
+
+        with patch.object(main, 'player', player), \
+                patch.object(main, 'level_map', stage), \
+                patch.object(main, 'action_recorder', recorder), \
+                patch.object(main, 'recording_item_id', None), \
+                patch.object(main, 'recording_palette_index', 0), \
+                patch.object(main, 'recording_stage_state', None), \
+                patch.object(main, 'active_echo', None), \
+                patch.object(main, 'active_echo_hotkey', None), \
+                patch.object(main, 'recording_echo', None), \
+                patch.object(main, 'echo_start_preview', None), \
+                patch.object(main, 'saved_echo_position', None), \
+                patch.object(main, 'saved_echo_stage_state', None), \
+                patch.object(main, 'screen', 'game'), \
+                patch.object(main, 'hotkey_keys_down', set()), \
+                patch.object(game_world, 'world', layers), \
+                patch.object(main.hold_key_tracker, 'ready_keys', return_value=[]), \
+                patch.object(main, 'get_events') as events:
+            main.start_recording(palette_index=1)
+            recording_echo = main.recording_echo
+            self.assertEqual(main.recording_item_id, 'test_item')
+            recording_copy = item_system.held_for(recording_echo)
+            self.assertIsNot(recording_copy, item)
+            self.assertEqual(recording_copy.hologram_color, recording_echo.PALETTE[1])
+            self.assertIs(item_system.owner, player)
+            self.assertIs(item_system.held, item)
+
+            recorder.record(PlayerCommand())
+            main.stop_recording()
+            self.assertIs(item_system.owner, player)
+            self.assertIsNone(item_system.held_for(recording_echo))
+            preview = main.echo_start_preview
+            preview_copy = item_system.held_for(preview)
+            self.assertIsNotNone(preview_copy)
+            self.assertIsNot(preview_copy, item)
+            self.assertEqual(preview_copy.hologram_color, preview.PALETTE[1])
+
+            events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=SDLK_j)]
+            main.handle_events()
+            playback_echo = main.active_echo
+            playback_copy = item_system.held_for(playback_echo)
+            self.assertIsNot(playback_copy, item)
+            self.assertEqual(playback_copy.hologram_color,
+                             playback_echo.PALETTE[0])
+            self.assertIs(item_system.owner, player)
+            self.assertIs(item_system.held, item)
+
+            main.stop_echo_playback()
+            self.assertIsNone(item_system.held_for(playback_echo))
+            self.assertIs(item_system.held_for(preview), preview_copy)
+            self.assertIs(item_system.owner, player)
+
+            main.start_recording(palette_index=2)
+            self.assertIsNone(item_system.held_for(preview))
+            self.assertNotIn(preview_copy, item_system.items)
+            main.stop_recording()
+
     def test_c_and_z_save_and_restore_stage_object_state(self):
         actor = Mock()
         stage = StatefulMap()
@@ -173,12 +256,18 @@ class RecordingControlTests(unittest.TestCase):
                 patch.object(main, 'echo_start_preview', old_preview), \
                 patch.object(main, 'saved_player_position', None), \
                 patch.object(main, 'saved_player_recording', None), \
+                patch.object(main, 'saved_player_recording_item_id', None), \
+                patch.object(main, 'saved_player_recording_palette_index', 0), \
                 patch.object(main, 'screen', 'game'), \
+                patch.object(main, 'recording_item_id', 'original-item'), \
+                patch.object(main, 'recording_palette_index', 2), \
                 patch.object(game_world, 'world', layers), \
                 patch.object(main, 'get_events', return_value=[]), \
                 patch.object(main.hold_key_tracker, 'ready_keys', side_effect=[[SDLK_c], [SDLK_z], [SDLK_z]]), \
                 patch.object(main, 'add_echo_start_preview') as add_preview:
             main.handle_events()
+            main.recording_item_id = 'later-item'
+            main.recording_palette_index = 0
             actor.capture_pose.return_value = new_pose
             recorder.start(actor)
             recorder.record(PlayerCommand(move_x=-1))
@@ -189,6 +278,8 @@ class RecordingControlTests(unittest.TestCase):
             actor.restore_position.assert_called_with((100, 136))
             self.assertEqual(recorder.start_pose, original_pose)
             self.assertEqual(recorder.frames, [PlayerCommand(move_x=1)])
+            self.assertEqual(main.recording_item_id, 'original-item')
+            self.assertEqual(main.recording_palette_index, 2)
             self.assertIsNone(main.active_echo)
             self.assertNotIn(active, layers[3])
             self.assertNotIn(later_preview, layers[2])

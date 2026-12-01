@@ -1,9 +1,9 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from item_slot_ui import ItemSlotUI
-from item_system import ItemSystem, StageItem
+from item_system import ItemSystem, KeyDoor, StageItem
 
 
 class ItemSystemTests(unittest.TestCase):
@@ -33,6 +33,43 @@ class ItemSystemTests(unittest.TestCase):
         self.assertFalse(self.items.use(self.actor, object()))
         self.item.use = Mock(return_value=True)
         self.assertTrue(self.items.use(self.actor, object()))
+
+    def test_echo_hologram_is_a_copy_and_expires_with_its_echo(self):
+        echo = SimpleNamespace(
+            x=200, y=50,
+            get_collision_box=lambda: (192, 50, 208, 110),
+        )
+        hologram = self.items.create_hologram_copy(
+            echo, self.item, (78, 184, 255))
+
+        self.assertIsNot(hologram, self.item)
+        self.assertIs(self.items.held_for(echo), hologram)
+        self.assertIsNone(self.items.held)
+        self.assertIn(self.item, self.items.items)
+        self.assertEqual(hologram.hologram_color, (78, 184, 255))
+        door = KeyDoor((190, 40, 210, 120), 'key', self.image)
+        door.update(self.items)
+        self.assertTrue(door.opening)
+
+        self.assertTrue(self.items.drop(echo))
+        self.assertIn(hologram, self.items.items)
+        self.items.remove_echo_items(echo)
+        self.assertNotIn(hologram, self.items.items)
+        self.assertIn(self.item, self.items.items)
+
+    def test_hologram_draw_tints_and_restores_the_shared_texture(self):
+        self.image.texture = object()
+        self.item.hologram_color = (78, 184, 255)
+        with patch('item_system.SDL_SetTextureColorMod') as set_color, \
+                patch('item_system.SDL_SetTextureBlendMode'), \
+                patch('item_system.SDL_SetTextureAlphaMod'):
+            self.item.draw()
+
+        self.assertEqual(set_color.call_args_list[0].args[1:],
+                         (78, 184, 255))
+        self.assertEqual(set_color.call_args_list[-1].args[1:],
+                         (255, 255, 255))
+        self.assertEqual(self.image.draw.call_count, 2)
 
     def test_slot_draws_item_only_when_held(self):
         ui = ItemSlotUI.__new__(ItemSlotUI)

@@ -29,93 +29,93 @@
   ],
   "images": [
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         0,
-        8,
+        10.905380333951769,
         320,
-        95
+        82
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         320,
-        8,
+        10.905380333951769,
         640,
-        95
+        82
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         640,
-        8,
+        10.905380333951769,
         960,
-        95
+        82
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         960,
-        8,
+        10.905380333951769,
         1280,
-        95
+        82
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/world02_platform_flat.png",
       "rect": [
         857,
-        511,
+        500.4582560296846,
         1125,
         560
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        8,
+        82,
+        2156,
+        479
       ]
     },
     {
-      "path": "../../sprite/world02_ruin_platform.png",
+      "path": "../../sprite/stage21_door_ceiling.png",
       "rect": [
-        1081,
-        200,
+        1085,
+        208.07431796801507,
         1280,
         251
       ],
       "source": [
-        28,
-        132,
-        2116,
-        429
+        25,
+        113,
+        2126,
+        468
       ]
     }
   ],
@@ -127,7 +127,7 @@
         194,
         231
       ],
-      "sprite": "../../sprite/world02_one_way_platform.png"
+      "sprite": "../../sprite/world02_oneway_flat.png"
     }
   ],
   "cloud_platforms": [
