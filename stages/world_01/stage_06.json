@@ -1,6 +1,6 @@
 {
   "size": [1280, 720],
-  "background": "../../sprite/stage_01_refined_background.png",
+  "background": "../../sprite/stage_01_06_background.png",
   "player_spawn": [75, 448],
   "collision_rects": [[0, 0, 1280, 100], [0, 396, 155, 448], [1104, 396, 1280, 448]],
   "images": [

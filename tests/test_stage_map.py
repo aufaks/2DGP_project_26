@@ -13,6 +13,19 @@ from stage_progress import next_stage, stage_path
 
 
 class StageMapTests(unittest.TestCase):
+    def test_stage_can_use_its_world_background_registry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'backgrounds.json').write_text(
+                json.dumps({'stage_01': 'world2_background.png'}), encoding='utf-8')
+            stage_file = root / 'stage_01.json'
+            stage_file.write_text(json.dumps({'size': [1280, 720],
+                                              'player_spawn': [80, 100],
+                                              'collision_rects': []}), encoding='utf-8')
+            with patch('stage_map.load_image'):
+                stage = StageMap(stage_file)
+            self.assertEqual(stage.background_path, (root / 'world2_background.png').resolve())
+
     def test_stage_loads_and_has_ground(self):
         with patch('stage_map.load_image'):
             stage = StageMap(stage_path(1, 1))

@@ -17,7 +17,15 @@ class StageMap:
         self.path = Path(stage_path).resolve()
         with self.path.open(encoding='utf-8') as file:
             data = json.load(file)
-        self.background_path = (self.path.parent / data['background']).resolve()
+        background = data.get('background')
+        if background is None:
+            registry = self.path.parent / 'backgrounds.json'
+            if registry.is_file():
+                with registry.open(encoding='utf-8') as file:
+                    background = json.load(file).get(self.path.stem)
+            if background is None:
+                raise ValueError(f'No background configured for {self.path.name}')
+        self.background_path = (self.path.parent / background).resolve()
         self.pixel_width, self.pixel_height = data['size']
         self.player_spawn = tuple(data['player_spawn'])
         self.character_scale = data.get('character_scale', 1.0)
