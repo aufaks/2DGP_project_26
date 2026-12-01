@@ -6,6 +6,7 @@ from pico2d import pico2d as pico2d_core
 from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 
 from asset_cache import load_image
+from cannon_system import CannonSystem
 from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, StageExit, Updraft, WindZone
 
 
@@ -34,6 +35,8 @@ class StageMap:
         self.one_way_platforms = []
         self.cloud_platforms = []
         self.clouds_are_combined = data.get('clouds_are_combined', False)
+        self.cloud_sprite_clip = data.get('cloud_sprite_clip', [27, 126, 2119, 487])
+        self.cloud_visuals = []
         self.lever_steps = []
         self.levers = []
         self.updrafts = []
@@ -41,6 +44,11 @@ class StageMap:
         self.echo_notice_seconds = 0.0
         self.animation_time = 0.0
         self.images = []
+        for item in data.get('cloud_visuals', []):
+            self.cloud_visuals.append((tuple(item['rect']), tuple(item['clip']),
+                                       load_image(str((self.path.parent / item['sprite']).resolve()))))
+        self.cannon = (CannonSystem(self, data['cannon'], load_image, self.path.parent)
+                       if data.get('cannon') else None)
         for key, target in (('one_way_platforms', self.one_way_platforms),
                             ('cloud_platforms', self.cloud_platforms),
                             ('lever_steps', self.lever_steps)):
@@ -53,7 +61,7 @@ class StageMap:
             self.updrafts.append(draft)
         for item in data.get('images', []):
             image = load_image(str((self.path.parent / item['path']).resolve()))
-            self.images.append((image, tuple(item['rect'])))
+            self.images.append((image, tuple(item['rect']), item.get('source')))
         ids = set()
         for item in data.get('winds', []):
             object_id = item['id']
@@ -161,6 +169,8 @@ class StageMap:
 
     def update(self, dt):
         self.animation_time += dt
+        if self.cannon is not None:
+            self.cannon.update(dt)
         self.echo_notice_seconds = max(0.0, self.echo_notice_seconds - dt)
         for stage_exit in self.stage_exits:
             stage_exit.update(dt)
@@ -177,6 +187,8 @@ class StageMap:
 
     def update_mechanisms(self, actors, dt=1 / 60):
         actors = tuple(actors)
+        if self.cannon is not None:
+            self.cannon.clear_missing_occupant(actors)
         for crank in self.cranks:
             crank.update(actors)
         for object_id, wind in self.wind_zones.items():
@@ -249,6 +261,7 @@ class StageMap:
             },
             'levers': {lever.object_id: lever.active for lever in getattr(self, 'levers', [])},
             'updrafts': [draft.animation_time for draft in getattr(self, 'updrafts', [])],
+            'cannon': self.cannon.snapshot() if getattr(self, 'cannon', None) else None,
             'cranks': {
                 crank.object_id: (crank.active, crank.nearby, crank.angle)
                 for crank in self.cranks
@@ -282,6 +295,8 @@ class StageMap:
             self.wind_zones[object_id].active, self.wind_zones[object_id].animation_time = values
         for draft, animation_time in zip(getattr(self, 'updrafts', []), state.get('updrafts', [])):
             draft.animation_time = animation_time
+        if getattr(self, 'cannon', None) and state.get('cannon') is not None:
+            self.cannon.restore(state['cannon'])
         for lever in getattr(self, 'levers', []):
             lever.active = state.get('levers', {}).get(lever.object_id, False)
         for crank in self.cranks:
@@ -302,13 +317,18 @@ class StageMap:
             wind.draw(camera)
         for draft in self.updrafts:
             draft.draw(camera)
-        for image, (left, bottom, right, top) in self.images:
+        for image, (left, bottom, right, top), source in self.images:
             x, y = (left + right) / 2, (bottom + top) / 2
             width, height = right - left, top - bottom
             if camera is not None:
                 x, y = camera.world_to_screen(x, y)
                 width, height = camera.transform_size(width), camera.transform_size(height)
-            image.draw(x, y, width, height)
+            if source is None:
+                image.draw(x, y, width, height)
+            else:
+                image.clip_draw(*source, x, y, width, height)
+        if self.cannon is not None:
+            self.cannon.draw(camera)
         if not self.images:
             for rect in self.collision_rects:
                 self._draw_ruin_geometry(rect, camera)
@@ -328,7 +348,13 @@ class StageMap:
             if camera is not None:
                 x, y = camera.world_to_screen(x, y)
                 width, height = camera.transform_size(width), camera.transform_size(height)
-            image.clip_draw(27, 126, 2119, 487, x, y, width, height)
+            image.clip_draw(*self.cloud_sprite_clip, x, y, width, height)
+        for (left, bottom, right, top), source, image in self.cloud_visuals:
+            x, y, width, height = (left+right)/2, (bottom+top)/2, right-left, top-bottom
+            if camera is not None:
+                x, y = camera.world_to_screen(x, y)
+                width, height = camera.transform_size(width), camera.transform_size(height)
+            image.clip_draw(*source, x, y, width, height)
         if self.levers and all(lever.active for lever in self.levers):
             for (left, bottom, right, top), image in self.lever_steps:
                 x, y, width, height = (left + right) / 2, (bottom + top) / 2, right-left, top-bottom
@@ -415,7 +441,9 @@ class StageMap:
 
     @property
     def solid_rects(self):
-        return self.collision_rects + self.platform_rects + [
+        cannon = getattr(self, 'cannon', None)
+        extras = ([cannon.button] + ([] if cannon.broken else [cannon.wall])) if cannon else []
+        return self.collision_rects + self.platform_rects + extras + [
             door.rect for door in self.doors.values() if not door.is_open
         ]
 
@@ -487,6 +515,8 @@ class StageMap:
 
     def can_record_echo(self, actor):
         # The body can enter clouds, but a newly created echo must not spawn inside one.
+        if getattr(self, 'cannon', None) and self.cannon.occupant is actor:
+            return False
         left, bottom, right, top = actor.get_collision_box()
         return not any(right > cl and left < cr and top > cb and bottom < ct
                        for (cl, cb, cr, ct), _ in self.cloud_platforms)

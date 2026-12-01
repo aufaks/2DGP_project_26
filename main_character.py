@@ -98,7 +98,10 @@ class MainCharacter:
     def handle_event(self, event):
         if event.type == SDL_KEYDOWN:
             self.pressed_keys.add(event.key)
-            if event.key == SDLK_SPACE and self.grounded:
+            cannon = getattr(self.collision_map, 'cannon', None)
+            if event.key == SDLK_SPACE and cannon is not None and cannon.occupant is self and not cannon.flying:
+                self._jump_pressed = True
+            elif event.key == SDLK_SPACE and self.grounded:
                 self.grounded = False
                 self.velocity_y = self.JUMP_SPEED
                 self._set_state('JUMP')
@@ -167,6 +170,9 @@ class MainCharacter:
             command = self.command_for_tick()
         self._pending_command = None
         self.last_command = command
+        cannon = getattr(self.collision_map, 'cannon', None)
+        if cannon is not None and cannon.update_actor(self, command, dt):
+            return
         move_x = command.move_x
         if command.jump_pressed and self.grounded:
             self.grounded = False
@@ -204,6 +210,7 @@ class MainCharacter:
             self.wind_velocity_x = 0.0
 
         if self.collision_map is not None:
+            previous_y = self.y
             self.x, self.y, self.grounded, hit_ceiling = \
                 self.collision_map.move_actor(
                     self.x,
@@ -215,6 +222,8 @@ class MainCharacter:
                     **({'is_echo': getattr(self, 'is_echo', False)}
                        if getattr(self.collision_map, 'actor_specific_platforms', False) else {}),
                 )
+            if cannon is not None:
+                cannon.hit_button(self, previous_y, hit_ceiling)
             if self.grounded or hit_ceiling:
                 self.velocity_y = 0.0
             if self.grounded:
@@ -243,6 +252,10 @@ class MainCharacter:
             self.run_animation_time += dt
 
     def draw(self, camera=None):
+        cannon = getattr(self.collision_map, 'cannon', None)
+        if cannon is not None and cannon.occupant is self and not cannon.flying:
+            cannon.draw_occupant_head(self, camera)
+            return
         if self.state == 'JUMP':
             frame_index = self.JUMP_FIRST_FRAME + min(
                 int(self.animation_time / self.FRAME_DURATION),

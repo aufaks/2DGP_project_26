@@ -1,0 +1,210 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "character_scale": 0.8,
+  "background": "../../sprite/stage_01_refined_background.png",
+  "player_spawn": [
+    110,
+    81
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      1280,
+      81
+    ],
+    [
+      1107,
+      550,
+      1280,
+      572
+    ],
+    [
+      0,
+      640,
+      368,
+      732
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/stage11_art_0.png",
+      "rect": [
+        0,
+        -14,
+        320,
+        114
+      ]
+    },
+    {
+      "path": "../../sprite/stage11_art_0.png",
+      "rect": [
+        320,
+        -14,
+        640,
+        114
+      ]
+    },
+    {
+      "path": "../../sprite/stage11_art_0.png",
+      "rect": [
+        640,
+        -14,
+        960,
+        114
+      ]
+    },
+    {
+      "path": "../../sprite/stage11_art_0.png",
+      "rect": [
+        960,
+        -14,
+        1280,
+        114
+      ]
+    },
+    {
+      "path": "../../sprite/stage19_ceiling.png",
+      "rect": [
+        0,
+        609,
+        368,
+        769
+      ]
+    },
+    {
+      "path": "../../sprite/world02_ruin_platform.png",
+      "rect": [
+        1107,
+        515,
+        1280,
+        572
+      ],
+      "source": [
+        28,
+        132,
+        2116,
+        429
+      ]
+    }
+  ],
+  "one_way_platforms": [
+    {
+      "rect": [
+        0,
+        281,
+        240,
+        296
+      ],
+      "sprite": "../../sprite/stage16_moving_platform.png"
+    }
+  ],
+  "cloud_sprite_clip": [
+    183,
+    854,
+    1176,
+    110
+  ],
+  "cloud_platforms": [
+    {
+      "rect": [
+        295,
+        460,
+        749,
+        500
+      ],
+      "sprite": "../../sprite/stage18_cloud_thin.png"
+    },
+    {
+      "rect": [
+        705,
+        81,
+        749,
+        460
+      ],
+      "sprite": "../../sprite/stage18_cloud_thin.png"
+    }
+  ],
+  "cannon": {
+    "rect": [
+      235,
+      81,
+      320,
+      145
+    ],
+    "button": [
+      205,
+      622,
+      290,
+      640
+    ],
+    "wall": [
+      1107,
+      572,
+      1151,
+      720
+    ],
+    "angle": 0,
+    "speed": 1000,
+    "sprite": "../../sprite/stage19_barrel.png",
+    "wall_sprite": "../../sprite/stage19_cracked_clear.png",
+    "button_sprite": "../../sprite/stage11_plate_idle.png",
+    "button_pressed_sprite": "../../sprite/stage11_plate_pressed.png",
+    "prompt_sprite": "../../sprite/interact_prompt_circle.png",
+    "base_sprite": "../../sprite/stage19_base.png",
+    "button_draw_top": 654,
+    "aim_keys_sprite": "../../sprite/stage19_aim_keys.png",
+    "fire_sprite": "../../sprite/stage19_cannon_fire.png"
+  },
+  "objects": [
+    {
+      "id": "sunlit_way",
+      "type": "StageExit",
+      "rect": [
+        1255,
+        572,
+        1280,
+        700
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ],
+  "clouds_are_combined": true,
+  "cloud_visuals": [
+    {
+      "rect": [
+        295,
+        448,
+        749,
+        502
+      ],
+      "clip": [
+        183,
+        854,
+        1176,
+        110
+      ],
+      "sprite": "../../sprite/stage18_cloud_thin.png"
+    },
+    {
+      "rect": [
+        705,
+        81,
+        749,
+        480
+      ],
+      "clip": [
+        1270,
+        69,
+        88,
+        894
+      ],
+      "sprite": "../../sprite/stage18_cloud_thin.png"
+    }
+  ]
+}
