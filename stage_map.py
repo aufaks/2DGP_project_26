@@ -6,7 +6,7 @@ from pico2d import pico2d as pico2d_core
 from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 
 from asset_cache import load_image
-from game_objects import Crank, Door, EchoPlatform, MovingPlatform, PressurePlate, StageExit
+from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, StageExit, Updraft, WindZone
 
 
 class StageMap:
@@ -27,16 +27,43 @@ class StageMap:
         self.echo_platforms = {}
         self.moving_platforms = {}
         self.cranks = []
+        self.wind_zones = {}
         self.pressure_plates = []
         self.echo_devices = []
+        self.actor_specific_platforms = True
+        self.one_way_platforms = []
+        self.cloud_platforms = []
+        self.clouds_are_combined = data.get('clouds_are_combined', False)
+        self.lever_steps = []
+        self.levers = []
+        self.updrafts = []
         self.stage_exits = []
         self.echo_notice_seconds = 0.0
         self.animation_time = 0.0
         self.images = []
+        for key, target in (('one_way_platforms', self.one_way_platforms),
+                            ('cloud_platforms', self.cloud_platforms),
+                            ('lever_steps', self.lever_steps)):
+            for item in data.get(key, []):
+                image = load_image(str((self.path.parent / item['sprite']).resolve()))
+                target.append((tuple(item['rect']), image))
+        for item in data.get('updrafts', []):
+            draft = Updraft(item['rect'], item['acceleration'])
+            draft.image = load_image(str((self.path.parent / item['sprite']).resolve()))
+            self.updrafts.append(draft)
         for item in data.get('images', []):
             image = load_image(str((self.path.parent / item['path']).resolve()))
             self.images.append((image, tuple(item['rect'])))
         ids = set()
+        for item in data.get('winds', []):
+            object_id = item['id']
+            if object_id in ids:
+                raise ValueError(f'Duplicate stage object id: {object_id}')
+            ids.add(object_id)
+            wind = WindZone(object_id, item['rect'], item['normal_acceleration'],
+                            item['active_acceleration'])
+            wind.image = load_image(str((self.path.parent / item['sprite']).resolve()))
+            self.wind_zones[object_id] = wind
         for item in data.get('platforms', []):
             object_id = item['id']
             if object_id in ids:
@@ -52,7 +79,8 @@ class StageMap:
                         self.echo_platforms[object_id].inactive_image = load_image(
                             str((self.path.parent / item['inactive_sprite']).resolve()))
             elif item.get('type') == 'MovingPlatform':
-                platform = MovingPlatform(object_id, item['rect'], item['end_x'], item['speed'])
+                platform = MovingPlatform(object_id, item['rect'], item['end_x'], item['speed'],
+                                          item.get('latch_on_signal', False))
                 platform.image = load_image(str((self.path.parent / item['sprite']).resolve()))
                 self.moving_platforms[object_id] = platform
                 self.platform_rects.append(platform.rect)
@@ -70,13 +98,15 @@ class StageMap:
             if kind == 'Door':
                 self.doors[object_id] = Door(
                     object_id, rect, item.get('required_plates', 1),
-                    item.get('latch', False), item.get('signal_marks', 0))
+                    item.get('latch', False), item.get('signal_marks', 0),
+                    item.get('hold_if_occupied', True))
             elif kind == 'PressurePlate':
                 plate = PressurePlate(
                     object_id, item['target_id'], rect,
                     style=item.get('style', 'standard'),
                     requires_echo=item.get('requires_echo', False),
                     extra_target_ids=item.get('extra_target_ids', ()))
+                plate.tint = tuple(item['tint']) if item.get('tint') else None
                 if item.get('sprites'):
                     idle, pressed = item['sprites']
                     plate.images = tuple(
@@ -91,6 +121,11 @@ class StageMap:
                 crank.image = load_image(str((self.path.parent / item['sprite']).resolve()))
                 crank.prompt = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt_circle.png'))
                 self.cranks.append(crank)
+            elif kind == 'EchoLever':
+                lever = EchoLever(object_id, rect, item.get('interaction_range', 38))
+                lever.image = load_image(str((self.path.parent / item['sprite']).resolve()))
+                lever.prompt = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt_circle.png'))
+                self.levers.append(lever)
             else:
                 raise ValueError(f'Unknown stage object type: {kind}')
             if kind == 'StageExit' and item.get('sprite'):
@@ -103,10 +138,10 @@ class StageMap:
             for target_id in plate.target_ids:
                 if target_id in self.doors:
                     plate.signal_marks = self.doors[target_id].signal_marks
-                elif target_id not in self.echo_platforms:
+                elif target_id not in self.echo_platforms and target_id not in self.moving_platforms:
                     raise ValueError(f'Unknown pressure plate target: {target_id}')
         for crank in self.cranks:
-            if crank.target_id not in self.moving_platforms:
+            if crank.target_id not in self.moving_platforms and crank.target_id not in self.wind_zones:
                 raise ValueError(f'Unknown crank target: {crank.target_id}')
         self.echo_unlocked = True
         self.interact_prompt = None
@@ -129,25 +164,44 @@ class StageMap:
         self.echo_notice_seconds = max(0.0, self.echo_notice_seconds - dt)
         for stage_exit in self.stage_exits:
             stage_exit.update(dt)
+        for wind in self.wind_zones.values():
+            wind.animation_time += max(0, dt)
+        for draft in self.updrafts:
+            draft.animation_time += max(0, dt)
+
+    def wind_acceleration_at(self, x, y):
+        return sum(wind.acceleration_at(x, y) for wind in self.wind_zones.values())
+
+    def updraft_acceleration_at(self, x, y):
+        return sum(draft.acceleration_at(x, y) for draft in self.updrafts)
 
     def update_mechanisms(self, actors, dt=1 / 60):
         actors = tuple(actors)
         for crank in self.cranks:
             crank.update(actors)
+        for object_id, wind in self.wind_zones.items():
+            wind.active = any(c.active and c.target_id == object_id for c in self.cranks)
+            for crank in self.cranks:
+                if crank.target_id == object_id and crank.active:
+                    crank.rotate_for_displacement(85 * dt)
         for plate in self.pressure_plates:
             plate.update(actors)
+        for lever in self.levers:
+            lever.update(actors)
         for object_id, platform in self.echo_platforms.items():
             activated = any(plate.is_pressed and object_id in plate.target_ids
                             for plate in self.pressure_plates)
             platform.update(activated, dt)
         for object_id, platform in self.moving_platforms.items():
             left, _, right, top = platform.rect
-            riders = [actor for actor in actors if actor.grounded
+            riders = [actor for actor in actors if actor.grounded and not getattr(actor, 'frozen', False)
                       and abs(actor.get_collision_box()[1] - top) <= 1
                       and actor.get_collision_box()[2] > left
                       and actor.get_collision_box()[0] < right]
-            dx = platform.update(any(crank.active and crank.target_id == object_id
-                                     for crank in self.cranks), dt)
+            active = (any(crank.active and crank.target_id == object_id for crank in self.cranks)
+                      or any(plate.is_pressed and object_id in plate.target_ids
+                             for plate in self.pressure_plates))
+            dx = platform.update(active, dt)
             for crank in self.cranks:
                 if crank.target_id == object_id:
                     crank.rotate_for_displacement(dx)
@@ -160,6 +214,8 @@ class StageMap:
             platform.rect for platform in self.echo_platforms.values()
             if platform.active
         ] + [platform.rect for platform in self.moving_platforms.values()]
+        if self.levers and all(lever.active for lever in self.levers):
+            self.platform_rects.extend(rect for rect, _ in self.lever_steps)
         for object_id, door in self.doors.items():
             pressed = sum(plate.is_pressed and object_id in plate.target_ids
                           for plate in self.pressure_plates)
@@ -185,6 +241,14 @@ class StageMap:
                 object_id: platform.rect
                 for object_id, platform in self.moving_platforms.items()
             },
+            'moving_platform_started': {
+                object_id: platform.started for object_id, platform in self.moving_platforms.items()
+            },
+            'wind_zones': {
+                object_id: (wind.active, wind.animation_time) for object_id, wind in self.wind_zones.items()
+            },
+            'levers': {lever.object_id: lever.active for lever in getattr(self, 'levers', [])},
+            'updrafts': [draft.animation_time for draft in getattr(self, 'updrafts', [])],
             'cranks': {
                 crank.object_id: (crank.active, crank.nearby, crank.angle)
                 for crank in self.cranks
@@ -212,6 +276,14 @@ class StageMap:
             platform.active, platform.animation_time = values
         for object_id, rect in state['moving_platforms'].items():
             self.moving_platforms[object_id].rect = rect
+        for object_id, started in state.get('moving_platform_started', {}).items():
+            self.moving_platforms[object_id].started = started
+        for object_id, values in state.get('wind_zones', {}).items():
+            self.wind_zones[object_id].active, self.wind_zones[object_id].animation_time = values
+        for draft, animation_time in zip(getattr(self, 'updrafts', []), state.get('updrafts', [])):
+            draft.animation_time = animation_time
+        for lever in getattr(self, 'levers', []):
+            lever.active = state.get('levers', {}).get(lever.object_id, False)
         for crank in self.cranks:
             crank.active, crank.nearby, crank.angle = state['cranks'][crank.object_id]
         for stage_exit in self.stage_exits:
@@ -222,8 +294,14 @@ class StageMap:
             platform.rect for platform in self.echo_platforms.values()
             if platform.active
         ] + [platform.rect for platform in self.moving_platforms.values()]
+        if getattr(self, 'levers', []) and all(lever.active for lever in self.levers):
+            self.platform_rects.extend(rect for rect, _ in self.lever_steps)
 
     def draw(self, camera=None):
+        for wind in self.wind_zones.values():
+            wind.draw(camera)
+        for draft in self.updrafts:
+            draft.draw(camera)
         for image, (left, bottom, right, top) in self.images:
             x, y = (left + right) / 2, (bottom + top) / 2
             width, height = right - left, top - bottom
@@ -235,8 +313,29 @@ class StageMap:
             for rect in self.collision_rects:
                 self._draw_ruin_geometry(rect, camera)
         for obj in (*self.doors.values(), *self.pressure_plates, *self.cranks,
-                    *self.echo_devices, *self.stage_exits):
+                    *self.echo_devices, *self.stage_exits, *self.levers):
             obj.draw(camera)
+        for rect, image in self.one_way_platforms:
+            left, bottom, right, top = rect
+            x, y, width, height = (left + right) / 2, (bottom + top) / 2, right - left, top - bottom
+            if camera is not None:
+                x, y = camera.world_to_screen(x, y)
+                width, height = camera.transform_size(width), camera.transform_size(height)
+            image.draw(x, y, width, height)
+        for (left, bottom, right, top), image in (() if self.clouds_are_combined else self.cloud_platforms):
+            # The collision surface is the top of a deeper cloud illustration.
+            x, y, width, height = (left + right) / 2, top - 27, right - left, 54
+            if camera is not None:
+                x, y = camera.world_to_screen(x, y)
+                width, height = camera.transform_size(width), camera.transform_size(height)
+            image.clip_draw(27, 126, 2119, 487, x, y, width, height)
+        if self.levers and all(lever.active for lever in self.levers):
+            for (left, bottom, right, top), image in self.lever_steps:
+                x, y, width, height = (left + right) / 2, (bottom + top) / 2, right-left, top-bottom
+                if camera is not None:
+                    x, y = camera.world_to_screen(x, y)
+                    width, height = camera.transform_size(width), camera.transform_size(height)
+                image.draw(x, y, width, height)
         for platform in self.echo_platforms.values():
             platform.draw(camera)
         for platform in self.moving_platforms.values():
@@ -373,20 +472,31 @@ class StageMap:
                     return slope_top
         return None
 
-    def is_supported(self, x, y, width, tolerance=1.0):
+    def is_supported(self, x, y, width, tolerance=1.0, *, is_echo=False):
         left = x - width / 2
         right = x + width / 2
-        for rect_left, rect_bottom, rect_right, rect_top in self.solid_rects:
+        surfaces = self.solid_rects + [rect for rect, _ in getattr(self, 'one_way_platforms', [])]
+        if is_echo:
+            surfaces += [rect for rect, _ in getattr(self, 'cloud_platforms', [])]
+        for rect_left, rect_bottom, rect_right, rect_top in surfaces:
             if abs(y - rect_top) <= tolerance and \
                     right > rect_left and left < rect_right:
                 return True
         slope_surface = self._slope_surface_at(x)
         return slope_surface is not None and abs(y - slope_surface) <= tolerance
 
-    def move_actor(self, x, y, width, height, dx, dy):
+    def can_record_echo(self, actor):
+        # The body can enter clouds, but a newly created echo must not spawn inside one.
+        left, bottom, right, top = actor.get_collision_box()
+        return not any(right > cl and left < cr and top > cb and bottom < ct
+                       for (cl, cb, cr, ct), _ in self.cloud_platforms)
+
+    def move_actor(self, x, y, width, height, dx, dy, *, is_echo=False):
         half_width = width / 2
-        solid_rects = self.solid_rects
-        was_supported = self.is_supported(x, y, width)
+        solid_rects = self.solid_rects + (
+            [rect for rect, _ in getattr(self, 'cloud_platforms', [])] if is_echo else []
+        )
+        was_supported = self.is_supported(x, y, width, is_echo=is_echo)
 
         if dx:
             previous_x = x
@@ -440,6 +550,13 @@ class StageMap:
                             next_y + height > bottom:
                         next_y = min(next_y, bottom - height)
                         hit_ceiling = True
+            if dy < 0:
+                one_way = [rect for rect, _ in getattr(self, 'one_way_platforms', [])]
+                for left, _, right, top in one_way:
+                    if (x + half_width > left and x - half_width < right
+                            and y >= top and next_y <= top):
+                        next_y = max(next_y, top)
+                        landed = True
             slope_surface = self._slope_surface_at(x)
             if slope_surface is not None:
                 if dy < 0 and y >= slope_surface and \
@@ -455,5 +572,5 @@ class StageMap:
         max_x = self.pixel_width - half_width
         x = self.pixel_width / 2 if max_x < half_width else \
             min(max(x, half_width), max_x)
-        grounded = landed or self.is_supported(x, y, width)
+        grounded = landed or (dy <= 0 and self.is_supported(x, y, width, is_echo=is_echo))
         return x, y, grounded, hit_ceiling

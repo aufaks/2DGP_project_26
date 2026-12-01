@@ -141,6 +141,33 @@ class RecordingControlTests(unittest.TestCase):
             self.assertIsNone(recorder.start_pose)
             self.assertEqual(stage.state, 'stage start')
 
+    def test_recording_always_rewinds_stage_and_keeps_real_save_separate(self):
+        stage = StatefulMap()
+        images = (SimpleNamespace(),) * 3
+        actor = MainCharacter(x=200, y=136, collision_map=stage, sprite_images=images)
+        recorder = ActionRecorder()
+        layers = [[], [], [], [actor], [], []]
+        with patch.object(main, 'player', actor), patch.object(main, 'level_map', stage), \
+             patch.object(main, 'action_recorder', recorder), \
+             patch.object(main, 'recording_echo', None), \
+             patch.object(main, 'recording_stage_state', None), \
+             patch.object(main, 'echo_start_preview', None), \
+             patch.object(main, 'saved_echo_position', None), \
+             patch.object(main, 'saved_echo_stage_state', None), \
+             patch.object(main, 'saved_stage_state', 'real checkpoint'), \
+             patch.object(main, 'screen', 'game'), \
+             patch.object(game_world, 'world', layers), \
+             patch.object(main, 'get_events', return_value=[]), \
+             patch.object(main.hold_key_tracker, 'ready_keys', return_value=[SDLK_c]):
+            main.start_recording()
+            stage.state = 'changed during recording'
+            main.handle_events()
+            self.assertEqual(main.saved_echo_stage_state, 'changed during recording')
+            self.assertEqual(main.saved_stage_state, 'real checkpoint')
+            main.stop_recording()
+            self.assertEqual(stage.state, 'saved')
+            self.assertIsNone(main.saved_echo_stage_state)
+
     def test_body_stays_put_while_echo_records_then_replays(self):
         image = SimpleNamespace()
         sprites = (image, image, image)
@@ -164,7 +191,7 @@ class RecordingControlTests(unittest.TestCase):
             self.addCleanup(main.hotkey_keys_down.clear)
             events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=SDLK_i)]
             main.handle_events()
-            self.assertFalse(player.frozen)
+            self.assertTrue(player.frozen)
             self.assertIn(main.recording_echo, layers[3])
             self.assertEqual(main.recording_echo.palette_index, 0)
             self.assertEqual(main.recording_echo.x, player.x)
@@ -174,7 +201,8 @@ class RecordingControlTests(unittest.TestCase):
             for _ in range(2):
                 main.update_world(1 / 60)
             self.assertEqual(player.x, 200)
-            self.assertGreater(player.animation_time, 0)
+            self.assertEqual(player.animation_time, 0)
+            self.assertGreater(player.freeze_effect_time, 0)
             self.assertGreater(main.recording_echo.x, 200)
             self.assertIn(main.recording_echo, stage.actors)
 
@@ -196,7 +224,7 @@ class RecordingControlTests(unittest.TestCase):
             self.assertGreater(main.active_echo.x, 200)
             self.assertEqual(player.x, 200)
 
-    def test_player_keeps_falling_while_echo_records(self):
+    def test_falling_player_pauses_and_resumes_after_recording(self):
         image = SimpleNamespace()
         sprites = (image, image, image)
         stage = FallingMap()
@@ -220,17 +248,21 @@ class RecordingControlTests(unittest.TestCase):
             events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=SDLK_i)]
             main.handle_events()
             self.assertFalse(player.grounded)
-            self.assertFalse(player.frozen)
+            self.assertTrue(player.frozen)
 
             initial_y = player.y
             events.return_value = []
             for _ in range(3):
                 main.update_world(1 / 60)
 
-            self.assertLess(player.y, initial_y)
-            self.assertLess(player.velocity_y, 0)
+            self.assertEqual(player.y, initial_y)
+            self.assertEqual(player.velocity_y, 0)
             self.assertEqual(player.x, 200)
-            self.assertGreater(player.animation_time, 0)
+            self.assertEqual(player.animation_time, 0)
+            main.stop_recording()
+            self.assertFalse(player.frozen)
+            player.update(1 / 60)
+            self.assertLess(player.y, initial_y)
 
 
 if __name__ == '__main__':

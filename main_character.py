@@ -1,6 +1,8 @@
 import os
+import math
 
 from pico2d import *
+from sdl2 import SDL_SetTextureColorMod
 
 from asset_cache import load_image
 from game_commands import ActorPose, PlayerCommand
@@ -68,11 +70,12 @@ class MainCharacter:
         self.collision_map = collision_map
         self.DRAW_SIZE *= getattr(collision_map, 'character_scale', 1.0)
         self.velocity_y = 0.0
+        self.wind_velocity_x = 0.0
         self.grounded = (
             collision_map.is_supported(
-                self.x,
-                self.y,
-                self.COLLIDER_WIDTH,
+                self.x, self.y, self.COLLIDER_WIDTH,
+                **({'is_echo': getattr(self, 'is_echo', False)}
+                   if getattr(collision_map, 'actor_specific_platforms', False) else {}),
             )
             if collision_map is not None
             else self.y <= self.ground_y
@@ -90,6 +93,7 @@ class MainCharacter:
         self._pending_command = None
         self.last_command = PlayerCommand()
         self.frozen = False
+        self.freeze_effect_time = 0.0
 
     def handle_event(self, event):
         if event.type == SDL_KEYDOWN:
@@ -124,6 +128,7 @@ class MainCharacter:
             self.facing_left,
             self.velocity_y,
             self.grounded,
+            self.wind_velocity_x,
         )
 
     def capture_position(self):
@@ -137,6 +142,7 @@ class MainCharacter:
         self.y = pose.y
         self.facing_left = pose.facing_left
         self.velocity_y = pose.velocity_y
+        self.wind_velocity_x = pose.wind_velocity_x
         self.grounded = pose.grounded
         self.pressed_keys.clear()
         self.is_moving = False
@@ -154,9 +160,7 @@ class MainCharacter:
     def update(self, dt=1 / 60, command=None):
         dt = max(0.0, min(float(dt), self.MAX_DELTA_TIME))
         if self.frozen:
-            self.animation_time += dt
-            if self.state == 'RUN' and self.is_moving:
-                self.run_animation_time += dt
+            self.freeze_effect_time += dt
             return
 
         if command is None:
@@ -173,6 +177,11 @@ class MainCharacter:
         if not self.is_moving:
             self.run_animation_time = 0.0
 
+        updraft_at = getattr(self.collision_map, 'updraft_acceleration_at', None)
+        updraft = updraft_at(self.x, self.y) if updraft_at else 0.0
+        if self.grounded and updraft > self.GRAVITY:
+            self.grounded = False
+            self.velocity_y = max(self.velocity_y, 80.0)
         was_grounded = self.grounded
         if self.collision_map is None:
             self.x += move_x * self.MOVE_SPEED * dt
@@ -181,8 +190,18 @@ class MainCharacter:
 
         movement_y = 0.0
         if not self.grounded:
-            self.velocity_y -= self.GRAVITY * dt
+            self.velocity_y += (updraft - self.GRAVITY) * dt
+            if updraft:
+                self.velocity_y = min(self.velocity_y, 380.0)
             movement_y = self.velocity_y * dt
+            wind_at = getattr(self.collision_map, 'wind_acceleration_at', None)
+            wind_acceleration = wind_at(self.x, self.y) if wind_at else 0.0
+            self.wind_velocity_x = max(-400, min(400,
+                self.wind_velocity_x + wind_acceleration * dt))
+            if not wind_acceleration:
+                self.wind_velocity_x *= max(0.0, 1 - 2 * dt)
+        else:
+            self.wind_velocity_x = 0.0
 
         if self.collision_map is not None:
             self.x, self.y, self.grounded, hit_ceiling = \
@@ -191,11 +210,15 @@ class MainCharacter:
                     self.y,
                     self.COLLIDER_WIDTH,
                     self.COLLIDER_HEIGHT,
-                    move_x * self.MOVE_SPEED * dt,
+                    (move_x * self.MOVE_SPEED + self.wind_velocity_x) * dt,
                     movement_y,
+                    **({'is_echo': getattr(self, 'is_echo', False)}
+                       if getattr(self.collision_map, 'actor_specific_platforms', False) else {}),
                 )
             if self.grounded or hit_ceiling:
                 self.velocity_y = 0.0
+            if self.grounded:
+                self.wind_velocity_x = 0.0
         elif not self.grounded:
             self.y += movement_y
             if self.y <= self.ground_y:
@@ -263,18 +286,18 @@ class MainCharacter:
         if camera is not None:
             draw_x, draw_y = camera.world_to_screen(draw_x, draw_y)
             draw_size = camera.transform_size(draw_size)
-        image.clip_composite_draw(
-            source_x,
-            0,
-            self.FRAME_WIDTH,
-            self.FRAME_HEIGHT,
-            0,
-            'h' if self.facing_left else '',
-            draw_x,
-            draw_y,
-            draw_size,
-            draw_size,
-        )
+        if self.frozen:
+            pulse = (math.sin(self.freeze_effect_time * 3.0) + 1.0) / 2.0
+            SDL_SetTextureColorMod(image.texture, int(165 + 25 * pulse),
+                                   int(205 + 20 * pulse), 255)
+        try:
+            image.clip_composite_draw(
+                source_x, 0, self.FRAME_WIDTH, self.FRAME_HEIGHT, 0,
+                'h' if self.facing_left else '', draw_x, draw_y, draw_size, draw_size,
+            )
+        finally:
+            if self.frozen:
+                SDL_SetTextureColorMod(image.texture, 255, 255, 255)
 
     def get_collision_box(self):
         return (

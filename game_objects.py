@@ -2,7 +2,7 @@ import math
 
 from pico2d import draw_circle, draw_line, draw_rectangle
 from pico2d import pico2d as pico2d_core
-from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
+from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode, SDL_SetTextureColorMod
 
 
 def _screen_rect(rect, camera):
@@ -182,7 +182,8 @@ class StageExit:
 
 
 class Door:
-    def __init__(self, object_id, rect, required_plates=1, latch=False, signal_marks=0):
+    def __init__(self, object_id, rect, required_plates=1, latch=False, signal_marks=0,
+                 hold_if_occupied=True):
         self.object_id = object_id
         self.rect = rect
         self.is_open = False
@@ -190,12 +191,13 @@ class Door:
         self.latch = latch
         self.pressed_count = 0
         self.signal_marks = signal_marks
+        self.hold_if_occupied = hold_if_occupied
 
     def update(self, activated, actors):
         self.pressed_count = int(activated)
         occupied = any(self._overlaps_actor(actor) for actor in actors)
         self.is_open = (self.pressed_count >= self.required_plates
-                        or (self.is_open and (self.latch or occupied)))
+                        or (self.is_open and (self.latch or (occupied and self.hold_if_occupied))))
 
     def _overlaps_actor(self, actor):
         left, bottom, right, top = self.rect
@@ -276,6 +278,7 @@ class PressurePlate:
         self.style = style
         self.requires_echo = requires_echo
         self.images = None
+        self.tint = None
 
     def update(self, actors):
         left, _, right, top = self.rect
@@ -292,6 +295,8 @@ class PressurePlate:
         if self.images is not None:
             idle, pressed = self.images
             sprite = pressed if self.is_pressed else idle
+            if self.tint:
+                SDL_SetTextureColorMod(sprite.texture, *self.tint)
             width = self.rect[2] - self.rect[0] + 20
             if self.style == 'inset':
                 width = self.rect[2] - self.rect[0]
@@ -304,6 +309,8 @@ class PressurePlate:
             else:
                 _draw_sprite(sprite, self.rect, camera,
                              width, 30 * sprite.h / idle.h, -10)
+            if self.tint:
+                SDL_SetTextureColorMod(sprite.texture, 255, 255, 255)
             left, bottom, right, _ = _screen_rect(self.rect, camera)
             _draw_signal_marks(left, bottom + 2, right, 4, self.signal_marks)
             return
@@ -446,16 +453,21 @@ class Crank:
 
 
 class MovingPlatform:
-    def __init__(self, object_id, rect, end_x, speed):
+    def __init__(self, object_id, rect, end_x, speed, latch_on_signal=False):
         self.object_id = object_id
         self.rect = tuple(float(v) for v in rect)
         self.start_x = self.rect[0]
         self.end_x = float(end_x)
         self.speed = float(speed)
+        self.latch_on_signal = latch_on_signal
+        self.started = False
         if self.end_x < self.start_x or self.speed <= 0:
             raise ValueError('Moving platform requires a rightward endpoint and positive speed')
 
     def update(self, active, dt):
+        if self.latch_on_signal:
+            self.started = self.started or bool(active)
+            active = self.started
         left, bottom, right, top = self.rect
         target = self.end_x if active else self.start_x
         distance = target - left
@@ -466,3 +478,102 @@ class MovingPlatform:
     def draw(self, camera=None):
         left, bottom, right, top = self.rect
         _draw_sprite(self.image, self.rect, camera, right - left, top - bottom)
+
+
+class WindZone:
+    def __init__(self, object_id, rect, normal_acceleration, active_acceleration):
+        self.object_id = object_id
+        self.rect = tuple(rect)
+        self.normal_acceleration = normal_acceleration
+        self.active_acceleration = active_acceleration
+        self.active = False
+        self.animation_time = 0.0
+
+    def acceleration_at(self, x, y):
+        left, bottom, right, top = self.rect
+        if left <= x <= right and bottom <= y <= top:
+            return self.active_acceleration if self.active else self.normal_acceleration
+        return 0.0
+
+    def draw(self, camera=None):
+        left, bottom, right, top = self.rect
+        direction = 1 if self.active else -1
+        for index in range(5):
+            phase = (self.animation_time * .35 + index * .23) % 1
+            x = left + (phase if direction > 0 else 1 - phase) * (right - left)
+            y = bottom + (index + 1) * (top - bottom) / 6
+            width, height = 175, 48
+            if camera is not None:
+                x, y = camera.world_to_screen(x, y)
+                width, height = camera.transform_size(width), camera.transform_size(height)
+            self.image.opacify(.82)
+            try:
+                self.image.clip_composite_draw(0, 0, self.image.w, self.image.h, 0,
+                    '' if direction > 0 else 'h', x, y, width, height)
+            finally:
+                self.image.opacify(1.0)
+
+
+class EchoLever:
+    """A lever toggled once by a nearby echo, remaining active until reset."""
+    def __init__(self, object_id, rect, interaction_range=38):
+        self.object_id = object_id
+        self.rect = tuple(rect)
+        self.interaction_range = interaction_range
+        self.active = False
+        self.nearby = False
+
+    def update(self, actors):
+        left, bottom, right, top = self.rect
+        self.nearby = False
+        for actor in actors:
+            al, ab, ar, at = actor.get_collision_box()
+            dx, dy = max(left - ar, al - right, 0), max(bottom - at, ab - top, 0)
+            if (getattr(actor, 'is_echo', False) and actor.grounded
+                    and dx * dx + dy * dy <= self.interaction_range ** 2):
+                self.nearby = True
+                if actor.last_command.interact_held:
+                    self.active = True
+
+    def draw(self, camera=None):
+        left, bottom, right, top = self.rect
+        w, h = right - left, top - bottom
+        x, y = (left + right) / 2, (bottom + top) / 2
+        if camera is not None:
+            x, y = camera.world_to_screen(x, y)
+            w, h = camera.transform_size(w), camera.transform_size(h)
+        # Both frames have the same wall mount; only the handle changes position.
+        self.image.clip_draw(1062 if self.active else 175, 170, 550, 570,
+                             x, y, w, h)
+        if self.nearby:
+            x, y = (left + right) / 2, top + 24
+            size = 42
+            if camera is not None:
+                x, y = camera.world_to_screen(x, y)
+                size = camera.transform_size(size)
+            crop = int(min(self.prompt.w, self.prompt.h) * .65)
+            self.prompt.clip_draw((self.prompt.w - crop) // 2,
+                                  (self.prompt.h - crop) // 2,
+                                  crop, crop, x, y, size, size)
+
+
+class Updraft:
+    def __init__(self, rect, acceleration):
+        self.rect, self.acceleration = tuple(rect), float(acceleration)
+        self.animation_time = 0.0
+
+    def acceleration_at(self, x, y):
+        l, b, r, t = self.rect
+        return self.acceleration if l <= x <= r and b <= y <= t else 0.0
+
+    def draw(self, camera=None):
+        l, b, r, t = self.rect
+        x, y, w, h = (l + r) / 2, (b + t) / 2, r - l, t - b
+        if camera is not None:
+            x, y = camera.world_to_screen(x, y)
+            w, h = camera.transform_size(w), camera.transform_size(h)
+        self.image.opacify(.62 + .08 * math.sin(self.animation_time * 3))
+        try:
+            self.image.draw(x, y, w, h)
+        finally:
+            self.image.opacify(1.0)

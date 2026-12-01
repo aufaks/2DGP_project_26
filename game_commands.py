@@ -15,3 +15,4 @@ class ActorPose:
     facing_left: bool
     velocity_y: float
     grounded: bool
+    wind_velocity_x: float = 0.0

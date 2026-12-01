@@ -37,6 +37,7 @@ class EchoCharacter(MainCharacter):
         )
         self.facing_left = start_pose.facing_left
         self.velocity_y = start_pose.velocity_y
+        self.wind_velocity_x = start_pose.wind_velocity_x
         self.grounded = start_pose.grounded
         self.state = (
             'IDLE' if self.grounded

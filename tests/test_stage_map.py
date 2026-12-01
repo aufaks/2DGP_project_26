@@ -64,6 +64,7 @@ class StageMapTests(unittest.TestCase):
             'moving': MovingPlatform('moving', (20, 0, 30, 10), 50, 5),
         }
         stage.cranks = [Crank('crank', (30, 0, 40, 10), 'moving')]
+        stage.wind_zones = {}
         stage.stage_exits = [StageExit('exit', (40, 0, 50, 10))]
         stage.echo_devices = [EchoDevice('device', (50, 0, 60, 10))]
         stage.platform_rects = []

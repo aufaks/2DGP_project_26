@@ -1,0 +1,23 @@
+{
+  "size": [1280, 720],
+  "background": "../../sprite/stage_01_refined_background.png",
+  "player_spawn": [100, 149],
+  "collision_rects": [[0, 0, 350, 149], [830, 0, 1280, 149]],
+  "images": [
+    {"path": "../../sprite/stage11_art_0.png", "rect": [0, 45, 350, 184]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [830, 45, 1056, 184]},
+    {"path": "../../sprite/stage11_art_0.png", "rect": [1054, 45, 1280, 184]}
+  ],
+  "winds": [
+    {"id": "sky_wind", "rect": [350, 100, 830, 650],
+     "normal_acceleration": -600, "active_acceleration": 1300,
+     "sprite": "../../sprite/stage18_wind.png"}
+  ],
+  "objects": [
+    {"id": "wind_crank", "type": "Crank", "rect": [125, 149, 205, 244],
+     "target_id": "sky_wind", "interaction_range": 40, "sprite": "../../sprite/stage16_crank.png"},
+    {"id": "sunlit_way", "type": "StageExit", "rect": [1255, 149, 1280, 310],
+     "style": "particles", "sprite": "../../sprite/goal_particle.png",
+     "glow_sprite": "../../sprite/stage11_side_light.png"}
+  ]
+}
