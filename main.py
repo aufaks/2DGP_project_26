@@ -35,7 +35,9 @@ FIXED_DT = 1 / 60
 HOLD_DURATION_SECONDS = 1.0
 action_recorder = ActionRecorder(fixed_dt=FIXED_DT)
 active_echo = None
+active_echo_hotkey = None
 recording_echo = None
+recording_hotkey = None
 recording_stage_state = None
 echo_start_preview = None
 saved_player_position = None
@@ -63,6 +65,17 @@ screen_edge_effect = None
 game_over_elapsed = 0.0
 stage_entry_target_x = 0.0
 window_size = (1280, 720)
+RECORDING_HOTKEYS = {
+    SDLK_i: 0,
+    SDLK_o: 1,
+    SDLK_p: 2,
+}
+PLAYBACK_HOTKEYS = {
+    SDLK_j: 0,
+    SDLK_k: 1,
+    SDLK_l: 2,
+}
+ECHO_HOTKEYS = set(RECORDING_HOTKEYS) | set(PLAYBACK_HOTKEYS)
 
 
 def configure_game_window():
@@ -95,9 +108,11 @@ def clear_game_canvas():
 
 
 def stop_recording():
-    global recording_echo, saved_echo_position, recording_stage_state, saved_echo_stage_state
+    global recording_echo, recording_hotkey, saved_echo_position
+    global recording_stage_state, saved_echo_stage_state
 
     action_recorder.stop()
+    recording_hotkey = None
     if recording_echo is not None:
         if player is not None:
             player.pressed_keys.update(recording_echo.pressed_keys)
@@ -114,8 +129,9 @@ def stop_recording():
     saved_echo_stage_state = None
 
 
-def start_recording():
-    global recording_echo, saved_echo_position, echo_start_preview, recording_stage_state, saved_echo_stage_state
+def start_recording(palette_index=0, hotkey=None):
+    global recording_echo, recording_hotkey, saved_echo_position, echo_start_preview
+    global recording_stage_state, saved_echo_stage_state
 
     if level_map is not None and hasattr(level_map, 'can_record_echo') and \
             not level_map.can_record_echo(player):
@@ -127,6 +143,7 @@ def start_recording():
                              if level_map is not None and hasattr(level_map, 'capture_state')
                              else None)
     action_recorder.start(player)
+    recording_hotkey = hotkey
     saved_echo_position = None
     saved_echo_stage_state = None
     recording_echo = EchoCharacter(
@@ -135,7 +152,7 @@ def start_recording():
         level_map,
         player.sprite_images,
         fixed_dt=FIXED_DT,
-        palette_index=0,
+        palette_index=palette_index,
         recording=True,
     )
     recording_echo.pressed_keys.update(player.pressed_keys)
@@ -146,6 +163,15 @@ def start_recording():
     player.frozen = True
     player.freeze_effect_time = 0.0
     game_world.add_object(recording_echo, 3)
+
+
+def stop_echo_playback():
+    global active_echo, active_echo_hotkey
+
+    if active_echo is not None:
+        game_world.remove_object(active_echo)
+    active_echo = None
+    active_echo_hotkey = None
 
 
 def add_echo_start_preview():
@@ -174,7 +200,8 @@ def pause_game():
 
 
 def handle_events():
-    global running, active_echo, saved_player_position, saved_echo_position
+    global running, active_echo, active_echo_hotkey, recording_hotkey
+    global saved_player_position, saved_echo_position
     global saved_player_recording, saved_stage_state, saved_echo_stage_state, echo_start_preview
     global hold_action_effect, screen, world_number, stage_number, game_complete
 
@@ -214,8 +241,7 @@ def handle_events():
                     level_map.restore_state(restored_stage_state)
                 if recording_echo is None and saved_player_recording is not None:
                     if active_echo is not None:
-                        game_world.remove_object(active_echo)
-                        active_echo = None
+                        stop_echo_playback()
                     if echo_start_preview is not None:
                         game_world.remove_object(echo_start_preview)
                         echo_start_preview = None
@@ -274,18 +300,24 @@ def handle_events():
             hold_key_tracker.key_down(event.key, time.perf_counter())
         elif event.type == SDL_KEYUP and event.key in (SDLK_c, SDLK_z):
             hold_key_tracker.key_up(event.key)
-        elif event.type == SDL_KEYDOWN and event.key in (SDLK_i, SDLK_j):
+        elif event.type == SDL_KEYDOWN and event.key in ECHO_HOTKEYS:
             if event.key not in hotkey_keys_down:
                 hotkey_keys_down.add(event.key)
                 if level_map is None or not level_map.echo_unlocked:
                     continue
-                if event.key == SDLK_i and active_echo is None:
+                if event.key in RECORDING_HOTKEYS and active_echo is None:
                     if action_recorder.is_recording:
-                        stop_recording()
+                        if event.key == recording_hotkey:
+                            stop_recording()
                     elif player is not None:
-                        start_recording()
-                elif event.key == SDLK_j and recording_echo is None and \
-                        active_echo is None and \
+                        start_recording(
+                            palette_index=RECORDING_HOTKEYS[event.key],
+                            hotkey=event.key,
+                        )
+                elif event.key in PLAYBACK_HOTKEYS and active_echo is not None:
+                    if event.key == active_echo_hotkey:
+                        stop_echo_playback()
+                elif event.key in PLAYBACK_HOTKEYS and recording_echo is None and \
                         action_recorder.has_recording:
                     active_echo = EchoCharacter(
                         action_recorder.start_pose,
@@ -293,8 +325,9 @@ def handle_events():
                         level_map,
                         player.sprite_images,
                         fixed_dt=FIXED_DT,
-                        palette_index=0,
+                        palette_index=PLAYBACK_HOTKEYS[event.key],
                     )
+                    active_echo_hotkey = event.key
                     game_world.add_object(active_echo, 3)
         elif event.type == SDL_KEYUP and event.key in hotkey_keys_down:
             hotkey_keys_down.discard(event.key)
@@ -306,7 +339,8 @@ def handle_events():
 
 
 def reset_world(*, keep_recording=False, play_entry=False):
-    global player, level_map, stage_background, active_echo, recording_echo
+    global player, level_map, stage_background, active_echo, active_echo_hotkey
+    global recording_echo, recording_hotkey
     global echo_start_preview, recording_stage_state
     global saved_player_position, saved_player_recording, saved_stage_state
     global saved_echo_position, saved_echo_stage_state, hold_action_effect
@@ -326,7 +360,9 @@ def reset_world(*, keep_recording=False, play_entry=False):
         action_recorder.reset()
     echo_start_preview = None
     active_echo = None
+    active_echo_hotkey = None
     recording_echo = None
+    recording_hotkey = None
     recording_stage_state = None
     saved_player_position = None
     saved_player_recording = None
@@ -425,8 +461,7 @@ def update_world(dt):
         return
 
     if active_echo is not None and active_echo.finished:
-        game_world.remove_object(active_echo)
-        active_echo = None
+        stop_echo_playback()
 
     if level_map is not None and player is not None:
         actors = [player]

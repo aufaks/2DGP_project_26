@@ -2,7 +2,10 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from pico2d import SDL_KEYDOWN, SDL_KEYUP, SDLK_i, SDLK_j, SDLK_RIGHT, SDLK_c, SDLK_z
+from pico2d import (
+    SDL_KEYDOWN, SDL_KEYUP, SDLK_i, SDLK_o, SDLK_p, SDLK_j, SDLK_k, SDLK_l,
+    SDLK_RIGHT, SDLK_c, SDLK_z,
+)
 
 import game_world
 import main
@@ -47,6 +50,89 @@ class StatefulMap(FlatMap):
 
 
 class RecordingControlTests(unittest.TestCase):
+    def test_all_recording_hotkeys_toggle_the_current_recording(self):
+        image = SimpleNamespace()
+        stage = FlatMap()
+        player = MainCharacter(x=200, y=136, collision_map=stage,
+                               sprite_images=(image, image, image))
+        recorder = ActionRecorder()
+        layers = [[] for _ in range(6)]
+        layers[3].append(player)
+
+        with patch.object(main, 'player', player), \
+                patch.object(main, 'level_map', stage), \
+                patch.object(main, 'action_recorder', recorder), \
+                patch.object(main, 'active_echo', None), \
+                patch.object(main, 'active_echo_hotkey', None), \
+                patch.object(main, 'recording_echo', None), \
+                patch.object(main, 'recording_hotkey', None), \
+                patch.object(main, 'screen', 'game'), \
+                patch.object(main, 'hotkey_keys_down', set()), \
+                patch.object(game_world, 'world', layers), \
+                patch.object(main, 'get_events') as events, \
+                patch.object(main, 'add_echo_start_preview'):
+            for key, palette_index in ((SDLK_i, 0), (SDLK_o, 1), (SDLK_p, 2)):
+                events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=key)]
+                main.handle_events()
+                self.assertTrue(recorder.is_recording)
+                self.assertEqual(main.recording_echo.palette_index, palette_index)
+
+                events.return_value = [
+                    SimpleNamespace(type=SDL_KEYUP, key=key),
+                    SimpleNamespace(type=SDL_KEYDOWN, key=key),
+                ]
+                main.handle_events()
+                self.assertFalse(recorder.is_recording)
+                self.assertIsNone(main.recording_echo)
+
+    def test_all_playback_hotkeys_toggle_their_playback(self):
+        image = SimpleNamespace()
+        stage = FlatMap()
+        player = MainCharacter(x=200, y=136, collision_map=stage,
+                               sprite_images=(image, image, image))
+        recorder = ActionRecorder()
+        recorder.start(player)
+        recorder.record(PlayerCommand())
+        recorder.stop()
+        layers = [[] for _ in range(6)]
+        layers[3].append(player)
+
+        with patch.object(main, 'player', player), \
+                patch.object(main, 'level_map', stage), \
+                patch.object(main, 'action_recorder', recorder), \
+                patch.object(main, 'active_echo', None), \
+                patch.object(main, 'active_echo_hotkey', None), \
+                patch.object(main, 'recording_echo', None), \
+                patch.object(main, 'screen', 'game'), \
+                patch.object(main, 'hotkey_keys_down', set()), \
+                patch.object(game_world, 'world', layers), \
+                patch.object(main, 'get_events') as events:
+            for key, palette_index in ((SDLK_j, 0), (SDLK_k, 1), (SDLK_l, 2)):
+                events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=key)]
+                main.handle_events()
+                echo = main.active_echo
+                self.assertIsNotNone(echo)
+                self.assertEqual(echo.palette_index, palette_index)
+                self.assertIn(echo, layers[3])
+
+                other_key = next(
+                    candidate for candidate in (SDLK_j, SDLK_k, SDLK_l)
+                    if candidate != key
+                )
+                events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=other_key)]
+                main.handle_events()
+                self.assertIs(main.active_echo, echo)
+
+                events.return_value = [
+                    SimpleNamespace(type=SDL_KEYUP, key=other_key),
+                    SimpleNamespace(type=SDL_KEYUP, key=key),
+                    SimpleNamespace(type=SDL_KEYDOWN, key=key),
+                ]
+                main.handle_events()
+                self.assertIsNone(main.active_echo)
+                self.assertNotIn(echo, layers[3])
+                self.assertTrue(recorder.has_recording)
+
     def test_c_and_z_save_and_restore_stage_object_state(self):
         actor = Mock()
         stage = StatefulMap()
