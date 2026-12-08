@@ -1,0 +1,202 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "background": "../../sprite/stage_02_05_background.png",
+  "player_spawn": [
+    147,
+    135
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      350,
+      135
+    ],
+    [
+      58,
+      276,
+      199,
+      305
+    ],
+    [
+      853,
+      0,
+      1280,
+      135
+    ],
+    [
+      1050,
+      413,
+      1280,
+      457
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        0,
+        57.2403,
+        350,
+        135
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        479
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        58,
+        273.6739,
+        199,
+        305
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        479
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        853,
+        85.2338,
+        1077,
+        135
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        479
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        1075,
+        89.455,
+        1280,
+        135
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        479
+      ]
+    },
+    {
+      "path": "../../sprite/stage21_door_ceiling.png",
+      "rect": [
+        1050,
+        406.3697,
+        1280,
+        457
+      ],
+      "source": [
+        25,
+        113,
+        2126,
+        468
+      ]
+    }
+  ],
+  "platforms": [
+    {
+      "id": "ferry",
+      "type": "MovingPlatform",
+      "rect": [
+        373,
+        117,
+        501,
+        140
+      ],
+      "end_x": 693,
+      "speed": 123,
+      "sprite": "../../sprite/stage16_moving_platform.png",
+      "signal_marks": 2
+    }
+  ],
+  "objects": [
+    {
+      "id": "ferry_plate",
+      "type": "PressurePlate",
+      "target_id": "ferry",
+      "rect": [
+        241,
+        128,
+        325,
+        135
+      ],
+      "requires_echo": true,
+      "style": "inset",
+      "sprites": [
+        "../../sprite/world01_inset_plate_idle.png",
+        "../../sprite/world01_inset_plate_pressed.png"
+      ],
+      "tint": [
+        121,
+        197,
+        255
+      ],
+      "echo_badge": true
+    },
+    {
+      "id": "gate_plate",
+      "type": "PressurePlate",
+      "target_id": "garden_gate",
+      "rect": [
+        88,
+        298,
+        168,
+        305
+      ],
+      "requires_echo": true,
+      "style": "inset",
+      "sprites": [
+        "../../sprite/world01_inset_plate_idle.png",
+        "../../sprite/world01_inset_plate_pressed.png"
+      ],
+      "tint": [
+        232,
+        180,
+        250
+      ],
+      "echo_badge": true
+    },
+    {
+      "id": "garden_gate",
+      "type": "Door",
+      "rect": [
+        992,
+        130,
+        1143,
+        414
+      ],
+      "signal_marks": 1
+    },
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [
+        1250,
+        135,
+        1280,
+        413
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ]
+}

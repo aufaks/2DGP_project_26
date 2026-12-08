@@ -280,6 +280,7 @@ class PressurePlate:
         self.requires_echo = requires_echo
         self.images = None
         self.tint = None
+        self.echo_badge = None
 
     def update(self, actors):
         left, _, right, top = self.rect
@@ -293,6 +294,10 @@ class PressurePlate:
         )
 
     def draw(self, camera=None):
+        if self.echo_badge is not None:
+            left, _, right, top = self.rect
+            _draw_sprite(self.echo_badge, (left, top, right, top), camera, 28, 28,
+                         bottom_offset=8)
         if self.images is not None:
             idle, pressed = self.images
             sprite = pressed if self.is_pressed else idle
@@ -459,13 +464,15 @@ class Crank:
 
 
 class MovingPlatform:
-    def __init__(self, object_id, rect, end_x, speed, latch_on_signal=False):
+    def __init__(self, object_id, rect, end_x, speed, latch_on_signal=False,
+                 signal_marks=0):
         self.object_id = object_id
         self.rect = tuple(float(v) for v in rect)
         self.start_x = self.rect[0]
         self.end_x = float(end_x)
         self.speed = float(speed)
         self.latch_on_signal = latch_on_signal
+        self.signal_marks = signal_marks
         self.started = False
         if self.end_x < self.start_x or self.speed <= 0:
             raise ValueError('Moving platform requires a rightward endpoint and positive speed')
@@ -483,7 +490,19 @@ class MovingPlatform:
 
     def draw(self, camera=None):
         left, bottom, right, top = self.rect
+        if self.signal_marks:
+            half_width = (right - left) / 2
+            track_y = (bottom + top) / 2
+            track_left, y, track_right, _ = _screen_rect(
+                (self.start_x + half_width, track_y, self.end_x + half_width, track_y),
+                camera)
+            for x in range(round(track_left), round(track_right), 14):
+                draw_circle(x, y, 2, 181, 219, 218, 145, filled=True)
+            draw_circle(track_right, y, 5, 181, 219, 218, 190)
         _draw_sprite(self.image, self.rect, camera, right - left, top - bottom)
+        if self.signal_marks:
+            sx, _, ex, ty = _screen_rect(self.rect, camera)
+            _draw_signal_marks(sx, ty - 9, ex, 4, self.signal_marks)
 
 
 class WindZone:

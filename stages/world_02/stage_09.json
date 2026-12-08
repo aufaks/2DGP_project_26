@@ -1,0 +1,256 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "background": "../../sprite/stage_02_09_background.png",
+  "player_spawn": [
+    66,
+    320
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      1280,
+      132
+    ],
+    [
+      0,
+      266,
+      252,
+      320
+    ],
+    [
+      548,
+      132,
+      725.1685,
+      610
+    ],
+    [
+      842,
+      427.0583,
+      1280,
+      452
+    ],
+    [
+      1092,
+      589,
+      1280,
+      718.3533
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        0,
+        40.7143,
+        426,
+        132
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        426,
+        40.5,
+        853,
+        132
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        853,
+        40.5,
+        1280,
+        132
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        0,
+        266.0,
+        252,
+        320
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/stage23_wall_rebuilt.png",
+      "rect": [
+        548,
+        132,
+        725.1685,
+        610
+      ],
+      "source": [
+        119,
+        12,
+        649,
+        1751
+      ]
+    },
+    {
+      "path": "../../sprite/world02_service_ledge.png",
+      "rect": [
+        842,
+        421.8875,
+        1280,
+        455.3458
+      ],
+      "source": [
+        22,
+        463,
+        1440,
+        110
+      ]
+    },
+    {
+      "path": "../../sprite/stage23_right_pedestal.png",
+      "rect": [
+        1092,
+        589,
+        1280,
+        718.3533
+      ],
+      "source": [
+        199,
+        95,
+        1138,
+        783
+      ]
+    }
+  ],
+  "light_plant": {
+    "lamp_position": [
+      150,
+      381
+    ],
+    "plant_position": [
+      410,
+      132
+    ],
+    "initial_top": 226,
+    "max_top": 490,
+    "lamp_sprite": "../../sprite/stage22_lamp.png",
+    "crown_sprite": "../../sprite/stage22_plant.png",
+    "vine_sprite": "../../sprite/stage22_vine.png",
+    "beam_sprite": "../../sprite/stage22_beam.png"
+  },
+  "lasers": [
+    {
+      "rect": [
+        743.1685,
+        322,
+        1280,
+        328
+      ],
+      "visual_rect": [
+        719.1685,
+        315.6559,
+        743.1685,
+        334.3441
+      ],
+      "sprite": "../../sprite/stage23_laser_emitter.png",
+      "clip": [
+        292,
+        9,
+        1116,
+        869
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "seal_gate",
+      "type": "Door",
+      "rect": [
+        1115,
+        452,
+        1194.2,
+        596
+      ],
+      "required_plates": 2,
+      "latch": true,
+      "signal_marks": 2
+    },
+    {
+      "id": "upper_contact",
+      "type": "PressurePlate",
+      "target_id": "seal_gate",
+      "rect": [
+        924,
+        445,
+        1004,
+        452
+      ],
+      "style": "inset",
+      "sprites": [
+        "../../sprite/world01_inset_plate_idle.png",
+        "../../sprite/world01_inset_plate_pressed.png"
+      ]
+    },
+    {
+      "id": "echo_service_contact",
+      "type": "PressurePlate",
+      "target_id": "seal_gate",
+      "rect": [
+        1025,
+        125,
+        1117,
+        132
+      ],
+      "style": "inset",
+      "sprites": [
+        "../../sprite/world01_inset_plate_idle.png",
+        "../../sprite/world01_inset_plate_pressed.png"
+      ],
+      "requires_echo": true,
+      "tint": [
+        135,
+        190,
+        255
+      ],
+      "echo_badge": true
+    },
+    {
+      "id": "vault_exit",
+      "type": "StageExit",
+      "rect": [
+        1248,
+        452,
+        1280,
+        582
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ]
+}

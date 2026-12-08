@@ -138,7 +138,8 @@ class StageMap:
                             str((self.path.parent / item['inactive_sprite']).resolve()))
             elif item.get('type') == 'MovingPlatform':
                 platform = MovingPlatform(object_id, item['rect'], item['end_x'], item['speed'],
-                                          item.get('latch_on_signal', False))
+                                          item.get('latch_on_signal', False),
+                                          item.get('signal_marks', 0))
                 platform.image = load_image(str((self.path.parent / item['sprite']).resolve()))
                 self.moving_platforms[object_id] = platform
                 self.platform_rects.append(platform.rect)
@@ -165,6 +166,9 @@ class StageMap:
                     requires_echo=item.get('requires_echo', False),
                     extra_target_ids=item.get('extra_target_ids', ()))
                 plate.tint = tuple(item['tint']) if item.get('tint') else None
+                if plate.requires_echo and item.get('echo_badge'):
+                    plate.echo_badge = load_image(str(Path(__file__).resolve().parent /
+                                                      'sprite' / 'echo_recording_crystal.png'))
                 if item.get('sprites'):
                     idle, pressed = item['sprites']
                     plate.images = tuple(
@@ -197,6 +201,8 @@ class StageMap:
             for target_id in plate.target_ids:
                 if target_id in self.doors:
                     plate.signal_marks = self.doors[target_id].signal_marks
+                elif target_id in self.moving_platforms and self.moving_platforms[target_id].signal_marks:
+                    plate.signal_marks = self.moving_platforms[target_id].signal_marks
                 elif target_id not in self.echo_platforms and target_id not in self.moving_platforms:
                     raise ValueError(f'Unknown pressure plate target: {target_id}')
         for crank in self.cranks:

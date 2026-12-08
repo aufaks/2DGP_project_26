@@ -1,0 +1,219 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "background": "../../sprite/stage_02_06_background.png",
+  "player_spawn": [
+    117,
+    139
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      718,
+      139
+    ],
+    [
+      33,
+      291,
+      181,
+      323
+    ],
+    [
+      790,
+      456,
+      1280,
+      510
+    ],
+    [
+      1070,
+      675,
+      1280,
+      720
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        -23,
+        81.57142857142857,
+        245,
+        139
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        244,
+        86.92857142857143,
+        487,
+        139
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        486,
+        89.28571428571428,
+        718,
+        139
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        33,
+        291.2857142857143,
+        181,
+        323
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        790,
+        457.2857142857143,
+        1036,
+        510
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        1034,
+        457.2857142857143,
+        1280,
+        510
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world01_door_lintel.png",
+      "rect": [
+        1108,
+        671,
+        1202.75,
+        753.2771362586604
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        1067,
+        674.3571428571429,
+        1280,
+        720
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    }
+  ],
+  "light_plant": {
+    "lamp_position": [
+      236,
+      200
+    ],
+    "plant_position": [
+      582,
+      139
+    ],
+    "initial_top": 158,
+    "max_top": 385,
+    "lamp_sprite": "../../sprite/stage22_lamp.png",
+    "crown_sprite": "../../sprite/stage22_plant.png",
+    "vine_sprite": "../../sprite/stage22_vine.png",
+    "beam_sprite": "../../sprite/stage22_beam.png"
+  },
+  "objects": [
+    {
+      "id": "terrace_switch",
+      "type": "PressurePlate",
+      "rect": [
+        67,
+        317,
+        153,
+        323
+      ],
+      "target_id": "terrace_gate",
+      "requires_echo": true,
+      "style": "inset",
+      "sprites": [
+        "../../sprite/world01_inset_plate_idle.png",
+        "../../sprite/world01_inset_plate_pressed.png"
+      ],
+      "tint": [
+        154,
+        208,
+        255
+      ],
+      "echo_badge": true
+    },
+    {
+      "id": "terrace_gate",
+      "type": "Door",
+      "rect": [
+        1110,
+        510,
+        1200.75,
+        675
+      ],
+      "latch": true,
+      "signal_marks": 1
+    },
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [
+        1248,
+        510,
+        1280,
+        645
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ]
+}

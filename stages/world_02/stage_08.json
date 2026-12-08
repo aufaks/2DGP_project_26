@@ -1,0 +1,242 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "background": "../../sprite/stage_02_08_background.png",
+  "player_spawn": [
+    73,
+    132
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      1280,
+      132
+    ],
+    [
+      342.0342,
+      237.2169,
+      457.9658,
+      550
+    ],
+    [
+      575,
+      373.8542,
+      1280,
+      414
+    ],
+    [
+      852,
+      563,
+      1042,
+      693.7293
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        0,
+        40.7143,
+        426,
+        132
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        426,
+        40.5,
+        853,
+        132
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        853,
+        40.5,
+        1280,
+        132
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/stage23_wall_rebuilt.png",
+      "rect": [
+        342.0342,
+        237.2169,
+        457.9658,
+        550
+      ],
+      "source": [
+        119,
+        12,
+        649,
+        1751
+      ]
+    },
+    {
+      "path": "../../sprite/world02_service_ledge.png",
+      "rect": [
+        575,
+        365.5312,
+        1280,
+        419.3854
+      ],
+      "source": [
+        22,
+        463,
+        1440,
+        110
+      ]
+    },
+    {
+      "path": "../../sprite/stage23_right_pedestal.png",
+      "rect": [
+        852,
+        563,
+        1042,
+        693.7293
+      ],
+      "source": [
+        199,
+        95,
+        1138,
+        783
+      ]
+    }
+  ],
+  "one_way_platforms": [
+    {
+      "rect": [
+        503,
+        260,
+        568,
+        275
+      ],
+      "sprite": "../../sprite/world02_oneway_flat.png"
+    }
+  ],
+  "glass_walls": [
+    {
+      "rect": [
+        342.0342,
+        132,
+        457.9658,
+        237.2169
+      ],
+      "sprite": "../../sprite/stage23_glass_complete.png",
+      "clip": [
+        55,
+        70,
+        1201,
+        1090
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "watering_can",
+      "type": "watering_can",
+      "rect": [
+        665,
+        132,
+        720,
+        182
+      ],
+      "sprite": "../../sprite/stage23_can.png",
+      "icon_clip": [
+        0,
+        0,
+        1536,
+        1024
+      ]
+    }
+  ],
+  "water_plants": {
+    "positions": [
+      180
+    ],
+    "base_y": 132,
+    "initial_top": 156,
+    "maximum_top": 376,
+    "crown_sprite": "../../sprite/stage23_crown.png",
+    "vine_sprite": "../../sprite/stage22_vine.png",
+    "sparkle_sprite": "../../sprite/world02_goal_particle.png",
+    "crown_clip": [
+      0,
+      174,
+      2160,
+      370
+    ]
+  },
+  "objects": [
+    {
+      "id": "gallery_gate",
+      "type": "Door",
+      "rect": [
+        904,
+        414,
+        989.8,
+        570
+      ],
+      "signal_marks": 1
+    },
+    {
+      "id": "lower_echo_contact",
+      "type": "PressurePlate",
+      "target_id": "gallery_gate",
+      "rect": [
+        730,
+        125,
+        821,
+        132
+      ],
+      "style": "inset",
+      "sprites": [
+        "../../sprite/world01_inset_plate_idle.png",
+        "../../sprite/world01_inset_plate_pressed.png"
+      ],
+      "requires_echo": true,
+      "tint": [
+        135,
+        190,
+        255
+      ],
+      "echo_badge": true
+    },
+    {
+      "id": "vault_exit",
+      "type": "StageExit",
+      "rect": [
+        1248,
+        414,
+        1280,
+        544
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ]
+}

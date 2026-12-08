@@ -1,0 +1,244 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "background": "../../sprite/stage_02_07_background.png",
+  "player_spawn": [
+    118,
+    143
+  ],
+  "collision_rects": [
+    [
+      0,
+      0,
+      758,
+      143
+    ],
+    [
+      0,
+      295,
+      154,
+      328
+    ],
+    [
+      186,
+      437,
+      503,
+      496
+    ],
+    [
+      388,
+      231.85539259902907,
+      485.9039692765449,
+      496
+    ],
+    [
+      1048,
+      446,
+      1280,
+      496
+    ]
+  ],
+  "images": [
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        -15,
+        87.28571428571428,
+        245,
+        143
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        244,
+        87.28571428571428,
+        504,
+        143
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        503,
+        88.35714285714286,
+        758,
+        143
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        -3,
+        294.35714285714283,
+        154,
+        328
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        186,
+        428.07142857142856,
+        503,
+        496
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    },
+    {
+      "path": "../../sprite/stage23_wall_rebuilt.png",
+      "rect": [
+        388,
+        231.85539259902907,
+        485.9039692765449,
+        496
+      ],
+      "source": [
+        119,
+        12,
+        649,
+        1751
+      ]
+    },
+    {
+      "path": "../../sprite/world02_platform_flat.png",
+      "rect": [
+        1048,
+        446.2857142857143,
+        1280,
+        496
+      ],
+      "source": [
+        8,
+        82,
+        2156,
+        462
+      ]
+    }
+  ],
+  "glass_walls": [
+    {
+      "rect": [
+        388,
+        143,
+        485.9039692765449,
+        231.85539259902907
+      ],
+      "sprite": "../../sprite/stage23_glass_complete.png",
+      "clip": [
+        55,
+        70,
+        1201,
+        1090
+      ]
+    }
+  ],
+  "lasers": [
+    {
+      "rect": [
+        516.9039692765449,
+        407,
+        1280,
+        413
+      ],
+      "visual_rect": [
+        479.9039692765449,
+        395.5945340501792,
+        516.9039692765449,
+        424.4054659498208
+      ],
+      "sprite": "../../sprite/stage23_laser_emitter.png",
+      "clip": [
+        292,
+        9,
+        1116,
+        869
+      ]
+    }
+  ],
+  "platforms": [
+    {
+      "id": "transfer_platform",
+      "type": "MovingPlatform",
+      "rect": [
+        503,
+        469.2047281323877,
+        657,
+        496
+      ],
+      "end_x": 894,
+      "speed": 116,
+      "sprite": "../../sprite/stage16_moving_platform.png",
+      "signal_marks": 1
+    }
+  ],
+  "objects": [
+    {
+      "id": "transfer_switch",
+      "type": "PressurePlate",
+      "rect": [
+        592,
+        137,
+        678,
+        143
+      ],
+      "target_id": "transfer_platform",
+      "requires_echo": true,
+      "style": "inset",
+      "sprites": [
+        "../../sprite/world01_inset_plate_idle.png",
+        "../../sprite/world01_inset_plate_pressed.png"
+      ],
+      "tint": [
+        154,
+        208,
+        255
+      ],
+      "echo_badge": true
+    },
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [
+        1248,
+        496,
+        1280,
+        631
+      ],
+      "style": "particles",
+      "sprite": "../../sprite/world02_goal_particle.png",
+      "glow_sprite": "../../sprite/world02_goal_glow.png"
+    }
+  ]
+}
