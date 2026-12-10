@@ -1,0 +1,52 @@
+{
+  "size": [1870, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/maintenance_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "이중 안전 회로",
+    "number": 2,
+    "docks": {
+      "1": [990, 174],
+      "2": [1640, 174]
+    },
+    "freight": {
+      "1": "A"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [860, 174],
+        "docks": ["1", "2"],
+        "rail_y": 565,
+        "requires": ["P1", "P2"]
+      }
+    ],
+    "exit": ["A@2"],
+    "pads": {
+      "P1": [240, 174],
+      "P2": [560, 326]
+    },
+    "pillars": [
+      [
+        "pillar_tall",
+        560,
+        152
+      ]
+    ],
+    "pits": [
+      {
+        "left": 1120,
+        "right": 1530,
+        "requires": ["A@2"]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [1780, 174, 1870, 276]
+    }
+  ]
+}

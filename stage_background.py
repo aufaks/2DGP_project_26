@@ -28,6 +28,12 @@ class StageBackground:
             draw_x, draw_y = camera.world_to_screen(draw_x, draw_y)
             draw_width = camera.transform_size(draw_width)
             draw_height = camera.transform_size(draw_height)
+            if self.width / self.height > 1.80:
+                # Let the foreground scroll across a slower, undistorted backdrop.
+                draw_width = max(camera.width, draw_height * self.image.w / self.image.h)
+                travel = max(1, self.width - camera.width / camera.zoom)
+                fraction = (camera.x - camera.width / (2 * camera.zoom)) / travel
+                draw_x = draw_width / 2 - fraction * (draw_width - camera.width)
 
         if self.tint is not None:
             SDL_SetTextureColorMod(self.image.texture, *self.tint)

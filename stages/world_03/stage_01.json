@@ -1,0 +1,44 @@
+{
+  "size": [1600, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/maintenance_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "인양 시험실",
+    "number": 1,
+    "docks": {
+      "1": [437, 174],
+      "2": [1100, 174]
+    },
+    "freight": {
+      "1": "A"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [262, 174],
+        "docks": ["1", "2"],
+        "rail_y": 502,
+        "requires": []
+      }
+    ],
+    "exit": ["A@2", "P1"],
+    "pads": {
+      "P1": [800, 274]
+    },
+    "pillars": [
+      [
+        "pillar_low",
+        800,
+        100
+      ]
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [1510, 174, 1600, 276]
+    }
+  ]
+}

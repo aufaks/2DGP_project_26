@@ -104,7 +104,7 @@ class PauseMenuTests(unittest.TestCase):
         menu = SimpleNamespace(draw=Mock())
         with patch.object(main, 'screen', 'pause'), \
                 patch.object(main, 'pause_menu', menu), \
-                patch.object(main, 'clear_canvas'), \
+                patch.object(main, 'clear_game_canvas'), \
                 patch.object(main, 'update_canvas'), \
                 patch.object(game_world, 'render') as render:
             main.render_world()

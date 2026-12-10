@@ -1,0 +1,70 @@
+{
+  "size": [2790, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/maintenance_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "무인 환승선",
+    "number": 8,
+    "docks": {
+      "1": [300, 174],
+      "2": [645, 174],
+      "3": [1320, 174],
+      "4": [1630, 174],
+      "5": [2300, 174]
+    },
+    "freight": {
+      "1": "A",
+      "2": "C",
+      "5": "B"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [770, 174],
+        "docks": ["1", "2", "3"],
+        "rail_y": 530,
+        "requires": ["P1"]
+      },
+      {
+        "id": "H2",
+        "console": [1480, 174],
+        "docks": ["3", "4", "5"],
+        "rail_y": 665,
+        "requires": ["P2"]
+      }
+    ],
+    "exit": ["C@1", "B@2", "A@5", "P2"],
+    "record_until": 870,
+    "pads": {
+      "P1": [485, 301],
+      "P2": [1730, 174]
+    },
+    "pillars": [
+      [
+        "pillar_tall",
+        485,
+        127
+      ]
+    ],
+    "pits": [
+      {
+        "left": 900,
+        "right": 1300,
+        "requires": ["P1"]
+      },
+      {
+        "left": 1820,
+        "right": 2240,
+        "requires": ["A@5", "P2"]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [2700, 174, 2790, 276]
+    }
+  ]
+}

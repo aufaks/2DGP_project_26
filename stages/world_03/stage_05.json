@@ -1,0 +1,62 @@
+{
+  "size": [2520, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/maintenance_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "기록 차폐 구역",
+    "number": 5,
+    "docks": {
+      "1": [610, 174],
+      "2": [740, 174],
+      "3": [2130, 174]
+    },
+    "freight": {
+      "1": "A"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [470, 174],
+        "docks": ["1", "2", "3"],
+        "rail_y": 575,
+        "requires": ["P1"]
+      }
+    ],
+    "exit": ["A@3", "P1", "P2"],
+    "record_until": 820,
+    "inspection": {"x": 1410, "release": ["ID", "P2"]},
+    "body_pads": ["ID"],
+    "pads": {
+      "P1": [270, 288],
+      "P2": [1525, 174],
+      "ID": [1315, 174]
+    },
+    "pillars": [
+      [
+        "pillar_low",
+        270,
+        114
+      ]
+    ],
+    "pits": [
+      {
+        "left": 890,
+        "right": 1270,
+        "requires": ["P1"]
+      },
+      {
+        "left": 1600,
+        "right": 2010,
+        "requires": ["P2", "A@3"]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [2430, 174, 2520, 276]
+    }
+  ]
+}

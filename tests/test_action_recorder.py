@@ -104,7 +104,8 @@ class ActionRecorderTests(unittest.TestCase):
     def test_echo_replays_the_same_commands_with_map_collisions(self):
         project_root = Path(__file__).resolve().parents[1]
         map_path = project_root / 'stages' / 'world_01' / 'stage_01.json'
-        stage_map = StageMap(map_path)
+        with patch('stage_map.load_image', return_value=FakeImage()):
+            stage_map = StageMap(map_path)
 
         player = MainCharacter(x=200, y=256, collision_map=stage_map)
         frames = (

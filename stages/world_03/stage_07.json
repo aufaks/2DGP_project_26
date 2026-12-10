@@ -1,0 +1,72 @@
+{
+  "size": [2410, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/reactor_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "밸러스트 연동",
+    "number": 7,
+    "docks": {
+      "1": [410, 174],
+      "2": [745, 174],
+      "3": [1070, 174],
+      "4": [1700, 174],
+      "5": [2060, 174]
+    },
+    "freight": {
+      "1": "A",
+      "3": "B",
+      "5": "C"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [555, 174],
+        "docks": ["1", "2", "3"],
+        "rail_y": 533,
+        "requires": ["P1"],
+        "start": "3"
+      },
+      {
+        "id": "H2",
+        "console": [1840, 174],
+        "docks": ["3", "4", "5"],
+        "rail_y": 670,
+        "requires": ["B@2", "P2"],
+        "start": "5"
+      }
+    ],
+    "exit": ["A@5", "B@1", "C@4"],
+    "scanner": {"x": 1760, "left": 1535, "right": 2410, "danger": [1890, 2390], "delay": 1.15},
+    "pads": {
+      "P1": [235, 310],
+      "P2": [1590, 326]
+    },
+    "pillars": [
+      [
+        "pillar_tall",
+        235,
+        136
+      ],
+      [
+        "pillar_tall",
+        1590,
+        152
+      ]
+    ],
+    "pits": [
+      {
+        "left": 1125,
+        "right": 1535,
+        "requires": ["B@2"]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [2320, 174, 2410, 276]
+    }
+  ]
+}

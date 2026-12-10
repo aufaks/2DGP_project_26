@@ -35,7 +35,7 @@ class EchoSlotUiTests(unittest.TestCase):
         ui.draw(recorder, SimpleNamespace(progress=.7), world_number=3)
         ui.draw_slot.assert_any_call(0, filled=True, progress=.7)
         ui.draw_slot.assert_any_call(1)
-        ui.draw_slot.assert_any_call(2)
+        self.assertEqual(ui.draw_slot.call_count, 2)
         ui.draw_slot.reset_mock()
         ui.draw(recorder, None, world_number=3)
         ui.draw_slot.assert_any_call(0, filled=True)

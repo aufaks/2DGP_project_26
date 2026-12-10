@@ -14,6 +14,7 @@ import main_character
 from action_recorder import ActionRecorder
 from camera import Camera, OffsetCamera
 from echo_character import EchoCharacter
+from echo_team import EchoTeam
 from game_commands import PlayerCommand
 from echo_slot_ui import EchoSlotUI, load_echo_slot_font
 from item_slot_ui import ItemSlotUI
@@ -38,6 +39,7 @@ action_recorder = ActionRecorder(fixed_dt=FIXED_DT)
 recording_item_id = None
 recording_palette_index = 0
 active_echo = None
+echo_team = None
 active_echo_hotkey = None
 recording_echo = None
 recording_hotkey = None
@@ -221,11 +223,12 @@ def add_echo_start_preview():
 def pause_game():
     global screen
 
-    for actor in (player, active_echo, recording_echo):
+    for actor in echo_team.actors() if echo_team else (player, active_echo, recording_echo):
         if actor is not None:
             actor.pressed_keys.clear()
             actor._pending_command = None
             actor._jump_pressed = False
+            actor._interact_pressed = False
     hold_key_tracker.reset()
     hotkey_keys_down.clear()
     pause_menu.selected = 0
@@ -243,6 +246,14 @@ def handle_events():
 
     event_list = get_events()
     for key in hold_key_tracker.ready_keys(time.perf_counter()) if screen == 'game' else ():
+        if echo_team:
+            if key == SDLK_c:
+                echo_team.save()
+                hold_action_effect = ('save', time.perf_counter())
+            elif key == SDLK_z:
+                echo_team.restore()
+                hold_action_effect = ('restore', time.perf_counter())
+            continue
         controlled_actor = recording_echo or player
         if key == SDLK_c and controlled_actor is not None:
             current_stage_state = (
@@ -352,6 +363,14 @@ def handle_events():
                 hotkey_keys_down.add(event.key)
                 if level_map is None or not level_map.echo_unlocked:
                     continue
+                if echo_team:
+                    if event.key in RECORDING_HOTKEYS:
+                        echo_team.record(RECORDING_HOTKEYS[event.key])
+                    else:
+                        echo_team.play(PLAYBACK_HOTKEYS[event.key])
+                    continue
+                if event.key not in (SDLK_i, SDLK_j):
+                    continue
                 if event.key in RECORDING_HOTKEYS and active_echo is None:
                     if action_recorder.is_recording:
                         if event.key == recording_hotkey:
@@ -380,7 +399,7 @@ def handle_events():
         elif event.type == SDL_KEYUP and event.key in hotkey_keys_down:
             hotkey_keys_down.discard(event.key)
         else:
-            controlled_actor = recording_echo or player
+            controlled_actor = (echo_team.pilot if echo_team else recording_echo) or player
             if controlled_actor is not None:
                 controlled_actor.handle_event(event)
 
@@ -398,6 +417,7 @@ def reset_world(
     global saved_player_actor
     global saved_echo_position, saved_echo_stage_state, hold_action_effect
     global game_over_elapsed, stage_entry_target_x
+    global echo_team
 
     game_world.world = [[] for _ in range(6)]
     level_map = StageMap(stage_path(world_number, stage_number))
@@ -406,7 +426,7 @@ def reset_world(
         level_map.pixel_width,
         level_map.pixel_height,
         level_map.background_path,
-        tint={1: (195, 207, 222), 2: (190, 204, 194)}.get(world_number),
+        tint={1: (195, 207, 222), 2: (190, 204, 194), 3: (146, 162, 178)}.get(world_number),
     )
     game_world.add_object(stage_background, 0)
     game_world.add_object(level_map, 1)
@@ -456,6 +476,8 @@ def reset_world(
         level_map.pixel_width,
         level_map.pixel_height,
     )
+    echo_team = (EchoTeam(player, level_map, min(3, world_number-1), FIXED_DT)
+                 if world_number >= 3 else None)
     if play_entry:
         view_left = camera.x - camera.width / (2 * camera.zoom)
         player.x = view_left - player.DRAW_SIZE / 2
@@ -466,7 +488,10 @@ def reset_world(
 
 def enter_game_over():
     global game_over_elapsed, screen
-    stop_recording()
+    if echo_team:
+        echo_team.finish()
+    else:
+        stop_recording()
     for actor in (player, active_echo):
         if actor is not None:
             actor.pressed_keys.clear()
@@ -515,7 +540,11 @@ def update_world(dt):
         game_over_elapsed += dt
         if game_over_elapsed >= GAME_OVER_DURATION:
             game_over_elapsed = 0.0
-            reset_world(keep_recording=True, preserve_checkpoint=True)
+            if echo_team:
+                echo_team.restore(death=True)
+                camera.follow(player.x, player.y, level_map.pixel_width, level_map.pixel_height)
+            else:
+                reset_world(keep_recording=True, preserve_checkpoint=True)
             screen = 'game'
         return
     if screen != 'game':
@@ -526,16 +555,20 @@ def update_world(dt):
         command = recording_echo.command_for_tick()
         recording_finished = action_recorder.record(command)
 
-    game_world.update(dt)
+    if echo_team:
+        echo_team.tick(dt)
+    else:
+        game_world.update(dt)
     if recording_finished:
         stop_recording()
 
     screen_bottom = camera.y - camera.height / (2 * camera.zoom)
-    if player is not None and (player.sprite_top() < min(0, screen_bottom) or player_touches_laser()):
+    if player is not None and (player.sprite_top() < min(0, screen_bottom) or player_touches_laser()
+                               or (echo_team and level_map.factory and level_map.factory.hazardous_to(player))):
         enter_game_over()
         return
 
-    if level_map is not None and player is not None:
+    if not echo_team and level_map is not None and player is not None:
         actors = [player]
         if active_echo is not None:
             actors.append(active_echo)
@@ -550,7 +583,7 @@ def update_world(dt):
         stop_echo_playback()
 
     if player is not None and level_map is not None:
-        camera_target = recording_echo or player
+        camera_target = (echo_team.pilot if echo_team else recording_echo) or player
         camera.follow(
             camera_target.x,
             camera_target.y + camera_target.DRAW_SIZE * (
@@ -560,6 +593,8 @@ def update_world(dt):
             level_map.pixel_height,
         )
         for stage_exit in level_map.stage_exits:
+            if echo_team and (echo_team.pilot or (level_map.factory and not level_map.factory.exit_open)):
+                continue
             left, bottom, right, top = stage_exit.rect
             al, ab, ar, at = player.get_collision_box()
             if (not player.grounded or ar <= left or al >= right
@@ -604,7 +639,7 @@ def render_world():
         pause_menu.draw()
         update_canvas()
         return
-    if action_recorder.is_recording:
+    if action_recorder.is_recording or (echo_team and echo_team.pilot):
         draw_recording_effect(camera.width, camera.height, screen_edge_effect)
     if hold_action_effect is not None:
         action, started_at = hold_action_effect
@@ -621,9 +656,16 @@ def render_world():
             hold_action_effect = None
     if level_map is not None and player is not None:
         if level_map.echo_unlocked:
-            echo_slot_ui.draw(action_recorder, active_echo, world_number)
+            if echo_team:
+                echo_slot_ui.draw_team(echo_team.slots)
+                echo_team.draw_arrows(camera)
+            else:
+                echo_slot_ui.draw(action_recorder, active_echo, world_number)
         if world_number >= 2 and item_slot_ui is not None:
-            item_slot_ui.draw(level_map.item_system.held_for(player))
+            controlled = (echo_team.pilot if echo_team else None) or player
+            item = level_map.item_system.held_for(controlled)
+            if world_number != 3 or item is not None:
+                item_slot_ui.draw(item)
     update_canvas()
 
 def main():

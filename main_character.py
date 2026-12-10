@@ -90,6 +90,7 @@ class MainCharacter:
         self.state = 'IDLE' if self.grounded else 'FALL'
         self.animation_time = 0.0
         self._jump_pressed = False
+        self._interact_pressed = False
         self._item_drop_pressed = False
         self._item_use_pressed = False
         self._item_interact_was_held = False
@@ -102,17 +103,24 @@ class MainCharacter:
         if event.type == SDL_KEYDOWN:
             first_press = event.key not in self.pressed_keys
             self.pressed_keys.add(event.key)
+            if first_press and event.key == SDLK_e:
+                self._interact_pressed = True
             if first_press and event.key == SDLK_q:
                 self._item_drop_pressed = True
             if first_press and event.key == SDLK_f:
                 self._item_use_pressed = True
             cannon = getattr(self.collision_map, 'cannon', None)
-            if event.key == SDLK_SPACE and cannon is not None and cannon.occupant is self and not cannon.flying:
+            if event.key == SDLK_SPACE and getattr(self.collision_map, 'factory', None):
+                self._jump_pressed |= first_press
+            elif event.key == SDLK_SPACE and cannon is not None and cannon.occupant is self and not cannon.flying:
                 self._jump_pressed = True
             elif event.key == SDLK_SPACE and self.grounded:
                 self.grounded = False
                 self.velocity_y = self.JUMP_SPEED
                 self._set_state('JUMP')
+                self._jump_pressed = True
+            elif event.key == SDLK_SPACE and first_press:
+                # The replay may have a floor where the recording had none.
                 self._jump_pressed = True
         elif event.type == SDL_KEYUP:
             self.pressed_keys.discard(event.key)
@@ -128,16 +136,20 @@ class MainCharacter:
                 move_x=move_x,
                 jump_pressed=self._jump_pressed,
                 interact_held=SDLK_e in self.pressed_keys,
+                interact_pressed=self._interact_pressed,
                 item_drop_pressed=self._item_drop_pressed,
                 item_use_pressed=self._item_use_pressed,
                 aim_y=int(SDLK_w in self.pressed_keys) - int(SDLK_s in self.pressed_keys),
             )
             self._jump_pressed = False
+            self._interact_pressed = False
             self._item_drop_pressed = False
             self._item_use_pressed = False
         return self._pending_command
 
     def capture_pose(self):
+        factory = getattr(self.collision_map, 'factory', None)
+        crane = factory.operated_by(self) if factory else None
         return ActorPose(
             self.x,
             self.y,
@@ -145,6 +157,7 @@ class MainCharacter:
             self.velocity_y,
             self.grounded,
             self.wind_velocity_x,
+            crane.name if crane else None,
         )
 
     def capture_position(self):
@@ -162,6 +175,10 @@ class MainCharacter:
         self.grounded = pose.grounded
         self.pressed_keys.clear()
         self.is_moving = False
+        self._interact_pressed = False
+        self._item_drop_pressed = False
+        self._item_use_pressed = False
+        self._item_interact_was_held = False
         self.run_animation_time = 0.0
         self.animation_time = 0.0
         self._jump_pressed = False
@@ -187,6 +204,12 @@ class MainCharacter:
         if cannon is not None and cannon.update_actor(self, command, dt):
             return
         move_x = command.move_x
+        factory = getattr(self.collision_map, 'factory', None)
+        if factory and factory.operated_by(self):
+            self.is_moving = False
+            self._set_state('IDLE')
+            self.animation_time += dt
+            return
         spot = getattr(self.collision_map, 'light_plant', None)
         if spot is not None and spot.controller is self:
             move_x = 0
@@ -307,6 +330,21 @@ class MainCharacter:
             image = self.run_image
 
         source_x = frame_index * self.FRAME_WIDTH
+        factory = getattr(self.collision_map, 'factory', None)
+        if factory:
+            seat = next((c.console for c in factory.cranes if c.operator is self), None)
+            if seat:
+                # Seat back and desk conceal the lower body.
+                crop_y = 83
+                h = self.FRAME_HEIGHT-crop_y
+                x, y = seat[0]-13, seat[1]+25+h*self.DRAW_SIZE/self.FRAME_HEIGHT/2
+                scale = self.DRAW_SIZE/self.FRAME_WIDTH
+                if camera:
+                    x, y = camera.world_to_screen(x, y)
+                    scale *= camera.zoom
+                image.clip_composite_draw(source_x, crop_y, self.FRAME_WIDTH, h,
+                                          0, '', x, y, self.FRAME_WIDTH*scale, h*scale)
+                return
         draw_size = self.DRAW_SIZE
         draw_x = self.x
         draw_y = self.y + draw_size / 2 - (

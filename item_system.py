@@ -252,7 +252,7 @@ class ItemSystem:
                         self.nearby = item
                         break
             held = command.interact_held
-            if held and not getattr(actor, '_item_interact_was_held', False):
+            if held and not command.item_drop_pressed:
                 self.pickup(actor)
             actor._item_interact_was_held = held
             if command.item_drop_pressed:

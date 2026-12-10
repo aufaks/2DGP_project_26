@@ -51,7 +51,7 @@ class StatefulMap(FlatMap):
 
 
 class RecordingControlTests(unittest.TestCase):
-    def test_all_recording_hotkeys_toggle_the_current_recording(self):
+    def test_only_unlocked_recording_hotkey_can_start_a_take(self):
         image = SimpleNamespace()
         stage = FlatMap()
         player = MainCharacter(x=200, y=136, collision_map=stage,
@@ -75,6 +75,9 @@ class RecordingControlTests(unittest.TestCase):
             for key, palette_index in ((SDLK_i, 0), (SDLK_o, 1), (SDLK_p, 2)):
                 events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=key)]
                 main.handle_events()
+                if key != SDLK_i:
+                    self.assertFalse(recorder.is_recording)
+                    continue
                 self.assertTrue(recorder.is_recording)
                 self.assertEqual(main.recording_echo.palette_index, palette_index)
 
@@ -86,7 +89,7 @@ class RecordingControlTests(unittest.TestCase):
                 self.assertFalse(recorder.is_recording)
                 self.assertIsNone(main.recording_echo)
 
-    def test_all_playback_hotkeys_toggle_their_playback(self):
+    def test_only_unlocked_playback_hotkey_can_start_an_echo(self):
         image = SimpleNamespace()
         stage = FlatMap()
         player = MainCharacter(x=200, y=136, collision_map=stage,
@@ -112,6 +115,9 @@ class RecordingControlTests(unittest.TestCase):
                 events.return_value = [SimpleNamespace(type=SDL_KEYDOWN, key=key)]
                 main.handle_events()
                 echo = main.active_echo
+                if key != SDLK_j:
+                    self.assertIsNone(echo)
+                    continue
                 self.assertIsNotNone(echo)
                 self.assertEqual(echo.palette_index, palette_index)
                 self.assertIn(echo, layers[3])

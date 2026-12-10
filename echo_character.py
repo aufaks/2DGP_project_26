@@ -45,6 +45,7 @@ class EchoCharacter(MainCharacter):
             else 'FALL'
         )
         self.frames = tuple(frames)
+        self.starting_crane = start_pose.crane_name
         self.frame_index = 0
         self.recording = recording
         self.finished = not self.frames and not recording

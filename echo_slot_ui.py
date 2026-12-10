@@ -94,7 +94,8 @@ class EchoSlotUI:
         self.keys[self.RECORD_KEYS[index]].draw(x, y - 38, 23, 23)
 
     def draw(self, recorder, echo, world_number):
-        visible_centers = self.CENTERS[:1] if world_number in (1, 2) else self.CENTERS
+        count = max(1, min(3, world_number - 1))
+        visible_centers = self.CENTERS[:count]
         first_center, last_center = visible_centers[0], visible_centers[-1]
         self.panel.draw((first_center + last_center) // 2, 64,
                         last_center - first_center + 108, 106)
@@ -106,3 +107,14 @@ class EchoSlotUI:
             self.draw_slot(0, filled=recorder.has_recording)
         for index in range(1, len(visible_centers)):
             self.draw_slot(index)
+
+    def draw_team(self, slots):
+        last = self.CENTERS[len(slots)-1]
+        self.panel.draw((self.CENTERS[0]+last)//2, 64, last-self.CENTERS[0]+108, 106)
+        for index, slot in enumerate(slots):
+            if slot.tape.is_recording:
+                self.draw_slot(index, progress=slot.tape.progress, recording=True)
+            elif slot.echo:
+                self.draw_slot(index, filled=True, progress=slot.echo.progress)
+            else:
+                self.draw_slot(index, filled=slot.tape.has_recording)

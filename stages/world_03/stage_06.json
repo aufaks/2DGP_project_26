@@ -1,0 +1,73 @@
+{
+  "size": [2380, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/reactor_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "교번 급전소",
+    "number": 6,
+    "docks": {
+      "1": [450, 174],
+      "2": [755, 174],
+      "3": [1110, 174],
+      "4": [1680, 174],
+      "5": [2060, 174]
+    },
+    "freight": {
+      "1": "A",
+      "5": "B"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [540, 174],
+        "docks": ["1", "2", "3"],
+        "rail_y": 528,
+        "requires": ["V1"]
+      },
+      {
+        "id": "H2",
+        "console": [1820, 174],
+        "docks": ["3", "4", "5"],
+        "rail_y": 665,
+        "requires": ["V2"]
+      }
+    ],
+    "exit": ["A@5", "B@1", "P1"],
+    "sockets": {
+      "V1": [300, 174],
+      "V2": [1570, 174]
+    },
+    "pads": {
+      "P1": [935, 309]
+    },
+    "pillars": [
+      [
+        "pillar_tall",
+        935,
+        135
+      ]
+    ],
+    "pits": [
+      {
+        "left": 1140,
+        "right": 1540,
+        "requires": ["P1"]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [2290, 174, 2380, 276]
+    }
+  ],
+  "items": [
+    {
+      "id": "cell",
+      "rect": [120, 174, 150, 216],
+      "sprite": "../../sprite/world_03/battery_cell.png"
+    }
+  ]
+}

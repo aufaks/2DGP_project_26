@@ -1,0 +1,54 @@
+{
+  "size": [1800, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/maintenance_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "역순 출하",
+    "number": 3,
+    "docks": {
+      "1": [390, 174],
+      "2": [670, 174],
+      "3": [975, 174]
+    },
+    "freight": {
+      "1": "A",
+      "2": "B"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [790, 174],
+        "docks": ["1", "2", "3"],
+        "rail_y": 522,
+        "requires": ["P1"],
+        "start": "2"
+      }
+    ],
+    "exit": ["A@2", "B@1"],
+    "pads": {
+      "P1": [205, 269]
+    },
+    "pillars": [
+      [
+        "pillar_low",
+        205,
+        95
+      ]
+    ],
+    "pits": [
+      {
+        "left": 1070,
+        "right": 1510,
+        "requires": ["B@3"]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [1710, 174, 1800, 276]
+    }
+  ]
+}

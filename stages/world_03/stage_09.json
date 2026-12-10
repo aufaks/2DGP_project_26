@@ -1,0 +1,96 @@
+{
+  "size": [3090, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_03/reactor_bg.png",
+  "player_spawn": [75, 174],
+  "factory": {
+    "name": "중앙 반출 제어실",
+    "number": 9,
+    "docks": {
+      "1": [340, 174],
+      "2": [640, 174],
+      "3": [945, 174],
+      "4": [1570, 174],
+      "5": [1850, 174],
+      "6": [2420, 174],
+      "7": [2730, 174]
+    },
+    "freight": {
+      "1": "A",
+      "3": "C",
+      "7": "B"
+    },
+    "cranes": [
+      {
+        "id": "H1",
+        "console": [440, 174],
+        "docks": ["1", "2", "3"],
+        "rail_y": 510,
+        "requires": ["V1", "P1"],
+        "start": "3"
+      },
+      {
+        "id": "H2",
+        "console": [1660, 174],
+        "docks": ["3", "4", "5"],
+        "rail_y": 650,
+        "requires": ["P1", "P2"]
+      },
+      {
+        "id": "H3",
+        "console": [2570, 174],
+        "docks": ["5", "6", "7"],
+        "rail_y": 545,
+        "requires": ["V2", "P2"],
+        "start": "7"
+      }
+    ],
+    "exit": ["A@7", "C@4", "B@1", "P1", "P2"],
+    "sockets": {
+      "V1": [230, 174],
+      "V2": [2370, 174]
+    },
+    "pads": {
+      "P1": [790, 295],
+      "P2": [1470, 309]
+    },
+    "pillars": [
+      [
+        "pillar_tall",
+        790,
+        121
+      ],
+      [
+        "pillar_tall",
+        1470,
+        135
+      ]
+    ],
+    "pits": [
+      {
+        "left": 1000,
+        "right": 1400,
+        "requires": ["P1"]
+      },
+      {
+        "left": 1905,
+        "right": 2320,
+        "requires": ["P2"]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "type": "StageExit",
+      "id": "exit",
+      "rect": [3000, 174, 3090, 276]
+    }
+  ],
+  "items": [
+    {
+      "id": "cell",
+      "rect": [100, 174, 130, 216],
+      "sprite": "../../sprite/world_03/battery_cell.png"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ from pico2d import pico2d as pico2d_core
 from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 
 from asset_cache import load_image
+from factory import Factory
 from cannon_system import CannonSystem
 from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, StageExit, Updraft, WindZone
 from item_system import ItemSystem, StageItem, KeyDoor, WateringCan
@@ -34,6 +35,10 @@ class StageMap:
         self.player_spawn = tuple(data['player_spawn'])
         self.character_scale = data.get('character_scale', 1.0)
         self.collision_rects = [tuple(rect) for rect in data.get('collision_rects', [])]
+        self.factory = Factory(data['factory'], self.pixel_width) if 'factory' in data else None
+        if self.factory:
+            self.collision_rects.extend(self.factory.ground)
+            self.collision_rects.extend(rect for _, rect in self.factory.pillars)
         self.platform_rects = []
         self.slope_tiles = [tuple(slope) for slope in data.get('slopes', [])]
         self.doors = {}
@@ -210,7 +215,7 @@ class StageMap:
                 raise ValueError(f'Unknown crank target: {crank.target_id}')
         self.echo_unlocked = True
         self.interact_prompt = None
-        if data.get('objects'):
+        if data.get('objects') and not self.factory:
             sprite_dir = Path(__file__).resolve().parent / 'sprite'
             names = ('plate_idle', 'plate_pressed', 'door_closed',
                      'door_open', 'stage_exit')
@@ -248,6 +253,8 @@ class StageMap:
             self.light_plant.update(actors, dt)
         if getattr(self, 'item_system', None) is not None:
             self.item_system.update(actors, self, dt)
+            if getattr(self, 'factory', None):
+                self.factory.update(actors, self.item_system, dt)
             for door in self.key_doors:
                 door.update(self.item_system, dt)
         if getattr(self, 'water_plants', None) is not None:
@@ -313,6 +320,7 @@ class StageMap:
 
     def capture_state(self):
         return {
+            'factory': self.factory.snapshot() if getattr(self, 'factory', None) else None,
             'water_plants': self.water_plants.snapshot() if getattr(self, 'water_plants', None) else None,
             'light_plant': self.light_plant.snapshot() if getattr(self, 'light_plant', None) else None,
             'items': self.item_system.snapshot() if hasattr(self, 'item_system') else None,
@@ -360,6 +368,8 @@ class StageMap:
         }
 
     def restore_state(self, state):
+        if state.get('factory') is not None:
+            self.factory.restore(state['factory'])
         if getattr(self, 'water_plants', None) is not None and state.get('water_plants') is not None:
             self.water_plants.restore(state['water_plants'])
         if getattr(self, 'light_plant', None) is not None and state.get('light_plant') is not None:
@@ -407,6 +417,10 @@ class StageMap:
             self.platform_rects.extend(rect for rect, _ in self.lever_steps)
 
     def draw(self, camera=None):
+        if self.factory:
+            self.factory.draw(camera)
+            self.item_system.draw(camera, self.animation_time)
+            return
         for door in self.key_doors:
             door.draw(camera)
         for wind in self.wind_zones.values():
@@ -588,6 +602,9 @@ class StageMap:
     def solid_rects(self):
         cannon = getattr(self, 'cannon', None)
         extras = ([cannon.button] + ([] if cannon.broken else [cannon.wall])) if cannon else []
+        if getattr(self, 'factory', None):
+            extras.extend(self.factory.bridges)
+            extras.extend(self.factory.barriers)
         plant = getattr(self, 'light_plant', None)
         waters = getattr(self, 'water_plants', None)
         return self.collision_rects + self.platform_rects + extras + ([plant.platform] if plant else []) + (waters.platforms if waters else []) + [
@@ -663,6 +680,8 @@ class StageMap:
         return slope_surface is not None and abs(y - slope_surface) <= tolerance
 
     def can_record_echo(self, actor):
+        if getattr(self, 'factory', None) and actor.x > self.factory.data.get('record_until', self.pixel_width):
+            return False
         # The body can enter clouds, but a newly created echo must not spawn inside one.
         if getattr(self, 'cannon', None) and self.cannon.occupant is actor:
             return False
