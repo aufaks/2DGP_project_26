@@ -229,6 +229,7 @@ def pause_game():
             actor._pending_command = None
             actor._jump_pressed = False
             actor._interact_pressed = False
+            actor._winch_pressed = False
     hold_key_tracker.reset()
     hotkey_keys_down.clear()
     pause_menu.selected = 0

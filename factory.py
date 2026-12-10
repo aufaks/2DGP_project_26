@@ -43,6 +43,9 @@ class Factory:
         self.pads = data.get('pads', {})
         self.body_pads = set(data.get('body_pads', ()))
         self.sockets = data.get('sockets', {})
+        self.installed_cells = {}
+        self.console_hint = None
+        self.socket_hint = None
         self.exit_requires = data['exit']
         self.shutter = 0.0
         self.inspection = data.get('inspection')
@@ -123,11 +126,35 @@ class Factory:
                    for a in actors):
                 self.live.add(name)
         if items:
-            for name, (sx, sy) in self.sockets.items():
-                for item in items.items:
-                    l, b, r, _ = item.rect
-                    if item.item_id == 'cell' and abs((l+r)/2-sx) < 43 and abs(b-sy) < 6:
-                        self.live.add(name)
+            self.installed_cells = {name: cell for name, cell in self.installed_cells.items()
+                                    if cell in items.items}
+            self.live.update(self.installed_cells)
+
+    def socket_for(self, actor, items):
+        if getattr(items.held_for(actor), 'item_id', None) != 'cell' or self.operated_by(actor):
+            return None
+        for name, (x, y) in self.sockets.items():
+            if (self.installed_cells.get(name) not in items.items
+                    and abs(actor.x-x) <= 48 and abs(actor.y-y) <= 20):
+                return name
+        return None
+
+    def insert_cell(self, actor, items):
+        name = self.socket_for(actor, items)
+        if name is None:
+            return
+        cell = items.held_for(actor)
+        x, y = self.sockets[name]
+        left, bottom, right, top = cell.rect
+        half = (right-left)/2
+        items.drop(actor)
+        cell.rect = (x-half, y+12, x+half, y+12+top-bottom)
+        self.installed_cells[name] = cell
+
+    @staticmethod
+    def near_console(actor, crane):
+        x, y = crane.console
+        return actor.grounded and abs(actor.x-x) < 44 and abs(actor.y-y) < 4
 
     def release(self, actor):
         if self.tracked is actor:
@@ -163,13 +190,19 @@ class Factory:
                 # The first recorded press stepped out of the original seat.
                 continue
             for c in self.cranes:
-                if (c.operator is None and actor.grounded and (not initial or initial == c.name)
-                        and abs(actor.x-c.console[0]) < 44 and abs(actor.y-c.console[1]) < 4):
+                if (c.operator is None and (not initial or initial == c.name)
+                        and self.near_console(actor, c)):
                     c.operator = actor
                     break
 
     def update(self, actors, items, dt):
         self.refresh(actors, items)
+        pilot = next((a for a in actors if getattr(a, 'recording', False)), actors[0] if actors else None)
+        self.console_hint = self.socket_hint = None
+        if pilot is not None:
+            self.console_hint = self.operated_by(pilot) or next(
+                (c for c in self.cranes if c.operator is None and self.near_console(pilot, c)), None)
+            self.socket_hint = self.socket_for(pilot, items) if items else None
         staffed = sorted((c for c in self.cranes if c.operator is not None),
                          key=lambda c: actors.index(c.operator))
         for c in staffed:
@@ -225,24 +258,26 @@ class Factory:
         if axis and c.destination:
             target = self.docks[c.destination][0]
             c.x += max(-self.SPEED*dt, min(self.SPEED*dt, target-c.x))
-        if command.aim_y and not axis:
+        if command.winch_pressed and not axis:
             dock = min(c.docks, key=lambda d: abs(self.docks[d][0]-c.x))
             if abs(c.x-self.docks[dock][0]) > 22:
                 return
             c.x = self.docks[dock][0]
-            if command.aim_y > 0 and not c.load and dock in self.freight:
+            if not c.load and dock in self.freight:
                 c.operation = 'pick'
-            if command.aim_y < 0 and c.load and dock not in self.freight:
+            elif c.load and dock not in self.freight:
                 c.operation = 'place'
 
     def snapshot(self):
         return (dict(self.freight), set(self.live),
                 [vars(c).copy() for c in self.cranes], self.shutter, self.inspection_opening,
-                self.tracked, self.lock_time)
+                self.tracked, self.lock_time, self.installed_cells.copy())
 
     def restore(self, state):
         (freight, live, cranes, self.shutter, self.inspection_opening,
-         self.tracked, self.lock_time) = state
+         self.tracked, self.lock_time, installed_cells) = state
+        self.installed_cells = installed_cells.copy()
+        self.console_hint = self.socket_hint = None
         self.freight, self.live = freight.copy(), live.copy()
         for c, values in zip(self.cranes, cranes):
             vars(c).update(values)

@@ -91,6 +91,7 @@ class MainCharacter:
         self.animation_time = 0.0
         self._jump_pressed = False
         self._interact_pressed = False
+        self._winch_pressed = False
         self._item_drop_pressed = False
         self._item_use_pressed = False
         self._item_interact_was_held = False
@@ -105,6 +106,8 @@ class MainCharacter:
             self.pressed_keys.add(event.key)
             if first_press and event.key == SDLK_e:
                 self._interact_pressed = True
+            if first_press and event.key == SDLK_s:
+                self._winch_pressed = True
             if first_press and event.key == SDLK_q:
                 self._item_drop_pressed = True
             if first_press and event.key == SDLK_f:
@@ -137,12 +140,14 @@ class MainCharacter:
                 jump_pressed=self._jump_pressed,
                 interact_held=SDLK_e in self.pressed_keys,
                 interact_pressed=self._interact_pressed,
+                winch_pressed=self._winch_pressed,
                 item_drop_pressed=self._item_drop_pressed,
                 item_use_pressed=self._item_use_pressed,
                 aim_y=int(SDLK_w in self.pressed_keys) - int(SDLK_s in self.pressed_keys),
             )
             self._jump_pressed = False
             self._interact_pressed = False
+            self._winch_pressed = False
             self._item_drop_pressed = False
             self._item_use_pressed = False
         return self._pending_command
@@ -176,6 +181,7 @@ class MainCharacter:
         self.pressed_keys.clear()
         self.is_moving = False
         self._interact_pressed = False
+        self._winch_pressed = False
         self._item_drop_pressed = False
         self._item_use_pressed = False
         self._item_interact_was_held = False

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from pico2d import (SDL_KEYDOWN, SDL_KEYUP, SDLK_a, SDLK_c, SDLK_d, SDLK_e, SDLK_i,
                     SDLK_j, SDLK_k, SDLK_l, SDLK_o, SDLK_p, SDLK_q, SDLK_s,
-                    SDLK_SPACE, SDLK_w, SDLK_z)
+                    SDLK_SPACE, SDLK_f, SDLK_z)
 
 import game_world
 import main
@@ -98,7 +98,7 @@ class Route:
             self.tick()
             assert items.held_for(main.player) is item
         self.go(*self.f.sockets[socket])
-        self.hold(SDLK_q)
+        self.hold(SDLK_f)
         self.tick()
         self.hold()
         assert socket in self.f.live
@@ -126,8 +126,8 @@ class Route:
                 raise AssertionError(f'{self.c.name} power {self.f.live}, target {dock}')
         assert abs(self.c.x-target)<1
 
-    def lift(self, key):
-        self.hold(key)
+    def lift(self):
+        self.hold(SDLK_s)
         for _ in range(700):
             self.tick()
             if self.c.operation:
@@ -144,10 +144,10 @@ class Route:
     def ship(self, origin, dest):
         self.drive(origin)
         cargo = self.f.freight[origin]
-        self.lift(SDLK_w)
+        self.lift()
         assert self.c.load == cargo
         self.drive(dest)
-        self.lift(SDLK_s)
+        self.lift()
         assert self.f.freight[dest] == cargo
         self.hold()
 
@@ -418,6 +418,17 @@ class WorldThreeTests(unittest.TestCase):
         self.assertIs(items.held_for(route.actor), cell)
         route.go(*route.f.sockets['V1'])
         route.hold(SDLK_q)
+        route.tick()
+        self.assertIsNone(items.held_for(route.actor))
+        self.assertIn(cell, items.items)
+        self.assertNotIn('V1', route.f.live)
+        self.assertIsNone(route.f.socket_hint)
+        route.hold(SDLK_e)
+        route.tick()
+        self.assertIs(items.held_for(route.actor), cell)
+        self.assertNotIn('V1', route.f.live)
+        self.assertEqual(route.f.socket_hint, 'V1')
+        route.hold(SDLK_f)
         route.tick()
         self.assertIn('V1', route.f.live)
         route.tap(SDLK_i)

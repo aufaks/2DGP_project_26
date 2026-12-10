@@ -10,6 +10,7 @@ class PlayerCommand:
     item_use_pressed: bool = False
     aim_y: int = 0
     interact_pressed: bool = False
+    winch_pressed: bool = False
 
 
 @dataclass(frozen=True)

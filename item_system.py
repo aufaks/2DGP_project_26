@@ -225,7 +225,10 @@ class ItemSystem:
 
     def update(self, actors, stage, dt):
         self.nearby = None
+        factory = getattr(stage, 'factory', None)
         for item in self.items:
+            if factory and item in factory.installed_cells.values():
+                continue
             left, bottom, right, top = item.rect
             width, height = right - left, top - bottom
             item.velocity_y = max(item.velocity_y - 1500 * dt, -800)
@@ -240,7 +243,8 @@ class ItemSystem:
             command = getattr(actor, 'last_command', None)
             if command is None:
                 continue
-            if self.held_for(actor) is None:
+            show_hint = not factory or not getattr(actor, 'is_echo', False) or actor.recording
+            if show_hint and self.held_for(actor) is None:
                 al, ab, ar, at = actor.get_collision_box()
                 for item in self.items:
                     if (item.hologram_owner is not None
@@ -258,12 +262,15 @@ class ItemSystem:
             if command.item_drop_pressed:
                 self.drop(actor)
             if command.item_use_pressed:
-                self.use(actor, stage)
+                if factory and getattr(self.held_for(actor), 'item_id', None) == 'cell':
+                    factory.insert_cell(actor, self)
+                else:
+                    self.use(actor, stage)
 
     def draw(self, camera=None, animation_time=0.0):
         for item in self.items:
             item.draw(camera, animation_time, self.glow, self.sparkle)
-        if self.nearby is not None and self.prompt is not None:
+        if self.nearby in self.items and self.prompt is not None:
             left, _, right, top = self.nearby.rect
             x, y, size = (left + right) / 2, top + 42, 42
             if camera is not None:

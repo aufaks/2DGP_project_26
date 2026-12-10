@@ -219,6 +219,24 @@ class FactoryView:
         self.door(center, f.shutter)
         self.contacts(f.exit_requires, center, ground+117)
         self.exit_mark(center+57, ground+71)
+        if f.socket_hint is not None:
+            x, y = f.sockets[f.socket_hint]
+            sx, sy = camera.world_to_screen(x, y+116)
+            size = camera.transform_size(40)
+            art('../stage23_key_f').draw(sx, sy, size, size)
+        c = f.console_hint
+        if c is not None:
+            x, y = camera.world_to_screen(c.console[0], c.console[1]+118)
+            size = camera.transform_size(36)
+            if c.operator is None:
+                art('../interact_prompt_circle').clip_draw(501, 243, 534, 541, x, y, size, size)
+            elif f.powered(c.requires):
+                keys = art('crane_controls')
+                cell = keys.w // 4
+                # The sprite sheet stores A, D, S, E. Display A, S, D, E.
+                for position, frame in enumerate((0, 2, 1, 3)):
+                    keys.clip_draw(frame*cell, 0, cell, keys.h,
+                                   x+(position-1.5)*size, y, size, size)
 
     def exit_mark(self, x, y):
         self.wire(x-5, y+5, x+1, y, TEAL)
