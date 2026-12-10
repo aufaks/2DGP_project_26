@@ -37,14 +37,17 @@ class PauseMenuTests(unittest.TestCase):
         self.assertIsNone(self.menu.handle_event(self.key(SDLK_DOWN)))
         self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), 'restart')
         self.assertIsNone(self.menu.handle_event(self.key(SDLK_DOWN)))
+        self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), 'stage_select')
+        self.assertIsNone(self.menu.handle_event(self.key(SDLK_DOWN)))
         self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), 'title')
         self.assertEqual(self.menu.handle_event(self.key(SDLK_ESCAPE)), 'continue')
 
     def test_mouse_selects_and_activates_button(self):
-        bottom = PauseMenu.BUTTON_BOTTOMS[2]
         x = (PauseMenu.BUTTON_LEFT + PauseMenu.BUTTON_RIGHT) // 2
-        y = bottom + PauseMenu.BUTTON_HEIGHT // 2
-        self.assertEqual(self.menu.handle_event(self.click(x, y)), 'title')
+        for bottom, action in zip(PauseMenu.BUTTON_BOTTOMS, PauseMenu.ACTIONS):
+            with self.subTest(action=action):
+                y = bottom + PauseMenu.BUTTON_HEIGHT // 2
+                self.assertEqual(self.menu.handle_event(self.click(x, y)), action)
 
     def test_escape_pauses_and_clears_held_player_input(self):
         actor = SimpleNamespace(
@@ -71,15 +74,19 @@ class PauseMenuTests(unittest.TestCase):
             self.assertIsNone(actor._pending_command)
             self.assertFalse(actor._jump_pressed)
 
-    def test_pause_actions_continue_restart_or_open_title(self):
+    def test_pause_actions(self):
         for action, expected_screen in (
             ('continue', 'game'),
             ('restart', 'game'),
+            ('stage_select', 'select'),
             ('title', 'title'),
         ):
             menu = SimpleNamespace(handle_event=Mock(return_value=action))
             with self.subTest(action=action), \
                     patch.object(main, 'pause_menu', menu), \
+                    patch.object(main, 'stage_select', Mock()) as stage_select, \
+                    patch.object(main, 'world_number', 3), \
+                    patch.object(main, 'stage_number', 4), \
                     patch.object(main, 'screen', 'pause'), \
                     patch.object(
                         main,
@@ -93,6 +100,9 @@ class PauseMenuTests(unittest.TestCase):
                     reset_world.assert_called_once_with()
                 else:
                     reset_world.assert_not_called()
+                if action == 'stage_select':
+                    stage_select.show_stages.assert_called_once_with(3)
+                    self.assertEqual(stage_select.stage, 4)
 
     def test_world_does_not_update_while_paused(self):
         with patch.object(main, 'screen', 'pause'), \

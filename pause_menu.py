@@ -18,16 +18,16 @@ class PauseMenu:
     BUTTON_LEFT = 460
     BUTTON_RIGHT = 820
     BUTTON_HEIGHT = 56
-    BUTTON_BOTTOMS = (380, 300, 220)
-    ACTIONS = ('continue', 'restart', 'title')
+    BUTTON_BOTTOMS = (381, 313, 245, 177)
+    ACTIONS = ('continue', 'restart', 'stage_select', 'title')
 
     def __init__(self):
         self.dim = load_image(os.path.join('sprite', 'pause_dim.png'))
         self.panel = load_image(os.path.join('sprite', 'pause_art_0.png'))
         self.heading = load_image(os.path.join('sprite', 'pause_heading.png'))
-        self.buttons = [load_image(os.path.join('sprite', f'pause_art_{i}.png'))
-                        for i in range(1, 4)]
-        for image in (self.heading, *self.buttons):
+        self.button = load_image(os.path.join('sprite', 'title_button_source.png'))
+        self.labels = load_image(os.path.join('sprite', 'pause_button_labels.png'))
+        for image in (self.heading, self.button, self.labels):
             SDL_SetTextureScaleMode(image.texture, SDL_ScaleModeLinear)
         self.selected = 0
 
@@ -61,10 +61,16 @@ class PauseMenu:
         self.dim.draw(self.WIDTH / 2, self.HEIGHT / 2, self.WIDTH, self.HEIGHT)
         self.panel.draw(640, 365, 560, 540)
         self.heading.draw(640, 478, 240, 70)
+        x = (self.BUTTON_LEFT + self.BUTTON_RIGHT) / 2
+        label_height = self.labels.h // len(self.ACTIONS)
         for index, bottom in enumerate(self.BUTTON_BOTTOMS):
-            selected = index == self.selected
-            button = self.buttons[index]
-            button.opacify(1.0 if selected else 0.62)
-            button.draw((self.BUTTON_LEFT + self.BUTTON_RIGHT) / 2,
-                        bottom + self.BUTTON_HEIGHT / 2, 380, 100)
-            button.opacify(1.0)
+            opacity = 1.0 if index == self.selected else 0.62
+            y = bottom + self.BUTTON_HEIGHT / 2
+            self.button.opacify(opacity)
+            self.button.draw(x, y, 380, 90)
+            self.labels.opacify(opacity)
+            self.labels.clip_draw(
+                0, self.labels.h - (index + 1) * label_height,
+                self.labels.w, label_height, x, y + 2,
+                self.labels.w // 4, label_height // 4,
+            )

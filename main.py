@@ -340,6 +340,10 @@ def handle_events():
             elif action == 'restart':
                 reset_world()
                 screen = 'game'
+            elif action == 'stage_select':
+                stage_select.show_stages(world_number)
+                stage_select.stage = stage_number
+                screen = 'select'
             elif action == 'title':
                 screen = 'title'
         elif (
@@ -627,6 +631,8 @@ def render_world():
         shake_x, shake_y = game_over_effect.shake_offset(game_over_elapsed)
         render_camera = OffsetCamera(camera, shake_x, shake_y)
     game_world.render(render_camera)
+    if stage_select is not None:
+        stage_select.draw_stage_number(world_number, stage_number)
     if screen == 'game_over':
         game_over_effect.draw(
             camera.width,

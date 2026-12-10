@@ -150,6 +150,12 @@ class StageSelect:
         self.ui[3].draw(118, 51, 185, 72)
         self._label('back', 118, 49, 15, 120)
 
+    def draw_stage_number(self, world, stage):
+        image = self.labels[f'stage_{world}_{stage}']
+        height = 36
+        width = height * image.w / image.h
+        image.draw(20 + width / 2, self.HEIGHT - 16 - height / 2, width, height)
+
     def _label(self, key, x, y, height, max_width=None):
         image = self.labels[key]
         width = height * image.w / image.h
