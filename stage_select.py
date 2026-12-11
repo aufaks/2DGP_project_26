@@ -22,7 +22,8 @@ class StageSelect:
     STAGE_STEP_Y = 106
     STAGE_SIZE = 92
 
-    def __init__(self):
+    def __init__(self, progress):
+        self.progress = progress
         self.images = [load_image(os.path.join('sprite',
                        f'world_{world:02d}_select.png'))
                        for world in range(1, WORLD_COUNT + 1)]
@@ -34,12 +35,17 @@ class StageSelect:
                        for name in os.listdir(label_dir) if name.endswith('.png')}
         for image in self.labels.values():
             SDL_SetTextureScaleMode(image.texture, SDL_ScaleModeLinear)
-        self.mode = 'world'
+        self.show_worlds()
         self.world = 1
         self.stage = 1
 
     def show_worlds(self):
         self.mode = 'world'
+        self.reset_focused = False
+
+    def ask_reset(self):
+        self.mode = 'reset'
+        self.confirm_reset = False
 
     def show_stages(self, world):
         self.world = world
@@ -47,11 +53,20 @@ class StageSelect:
         self.mode = 'stages'
 
     def available(self, stage):
-        return stage_path(self.world, stage).is_file()
+        return self.progress.unlocked(self.world, stage) and stage_path(self.world, stage).is_file()
 
     def hit_test(self, x, y):
         y = self.HEIGHT - y
+        if self.mode == 'reset':
+            if abs(y - 300) <= 24:
+                if abs(x - 548) <= 75:
+                    return 'cancel'
+                if abs(x - 732) <= 75:
+                    return 'reset'
+            return None
         if self.mode == 'world':
+            if abs(x - 1135) <= 116 and abs(y - 60) <= 25:
+                return 'reset'
             for index, center in enumerate(self.CARD_X):
                 if center - 142 <= x <= center + 142 and 222 <= y <= 486:
                     return index + 1
@@ -66,6 +81,8 @@ class StageSelect:
         return None
 
     def handle_event(self, event):
+        if self.mode == 'reset':
+            return self._reset_event(event)
         if event.type == SDL_KEYDOWN:
             if event.key == SDLK_ESCAPE:
                 if self.mode == 'stages':
@@ -73,9 +90,15 @@ class StageSelect:
                 else:
                     return ('title',)
             elif self.mode == 'world':
-                if event.key == SDLK_LEFT:
+                if event.key in (SDLK_UP, SDLK_DOWN):
+                    self.reset_focused = event.key == SDLK_DOWN
+                elif self.reset_focused and event.key in (SDLK_RETURN, SDLK_SPACE):
+                    self.ask_reset()
+                elif event.key == SDLK_LEFT:
+                    self.reset_focused = False
                     self.world = max(1, self.world - 1)
                 elif event.key == SDLK_RIGHT:
+                    self.reset_focused = False
                     self.world = min(WORLD_COUNT, self.world + 1)
                 elif event.key in (SDLK_RETURN, SDLK_SPACE):
                     self.show_stages(self.world)
@@ -92,10 +115,15 @@ class StageSelect:
                     return ('play', self.world, self.stage)
         elif event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN):
             hit = self.hit_test(event.x, event.y)
-            if self.mode == 'world' and isinstance(hit, int):
-                self.world = hit
-                if event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
-                    self.show_stages(hit)
+            if self.mode == 'world':
+                if hit is not None:
+                    self.reset_focused = hit == 'reset'
+                if isinstance(hit, int):
+                    self.world = hit
+                    if event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
+                        self.show_stages(hit)
+                elif hit == 'reset' and event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
+                    self.ask_reset()
             elif self.mode == 'stages':
                 if isinstance(hit, int):
                     self.stage = hit
@@ -106,9 +134,38 @@ class StageSelect:
                         return ('play', self.world, hit)
         return None
 
+    def _reset_event(self, event):
+        if event.type == SDL_KEYDOWN:
+            if event.key == SDLK_ESCAPE:
+                self.show_worlds()
+            elif event.key in (SDLK_LEFT, SDLK_RIGHT):
+                self.confirm_reset = event.key == SDLK_RIGHT
+            elif event.key in (SDLK_RETURN, SDLK_SPACE):
+                return self._close_reset(self.confirm_reset)
+        elif event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN):
+            hit = self.hit_test(event.x, event.y)
+            if hit is not None:
+                self.confirm_reset = hit == 'reset'
+                if event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
+                    return self._close_reset(self.confirm_reset)
+
+    def _close_reset(self, confirmed):
+        self.show_worlds()
+        if confirmed:
+            self.progress.reset()
+            self.world = self.stage = 1
+            return ('reset',)
+
     def draw(self):
-        if self.mode == 'world':
+        if self.mode in ('world', 'reset'):
             self._draw_worlds()
+            if self.mode == 'reset':
+                self.dim.draw(640, 360, 1280, 720)
+                self.ui[0].draw(640, 355, 610, 370)
+                self._label('reset_question', 640, 403, 28, 410)
+                self._label('reset_detail', 640, 355, 17, 420)
+                self._button('cancel', 548, 300, 168, not self.confirm_reset)
+                self._button('reset_yes', 732, 300, 168, self.confirm_reset)
         else:
             self._draw_stages()
 
@@ -120,7 +177,7 @@ class StageSelect:
         self._label('choose', 210, 591, 20)
         for index, center in enumerate(self.CARD_X):
             world = index + 1
-            selected = world == self.world
+            selected = world == self.world and not self.reset_focused
             self.ui[0].opacify(1.0 if selected else .64)
             self.ui[0].draw(center, 354, 290, 300)
             self.images[index].opacify(1.0 if selected else .72)
@@ -128,8 +185,17 @@ class StageSelect:
             self.images[index].opacify(1.0)
             self._label(f'world_{world}', center, 300, 18)
             self._label(f'name_{world}', center, 271, 20, 180)
+            if not self.progress.unlocked(world, 1):
+                self._label('locked', center, 334, 17)
         self.ui[0].opacify(1.0)
         self._label('guide', 235, 66, 16)
+        self._button('reset_progress', 1135, 60, 252, self.reset_focused)
+
+    def _button(self, label, x, y, width, focused):
+        self.ui[3].opacify(1 if focused else .72)
+        self.ui[3].draw(x, y, width, 70)
+        self.ui[3].opacify(1)
+        self._label(label, x, y, 18, width - 30)
 
     def _draw_stages(self):
         self.images[self.world - 1].draw(640, 360, 1280, 720)
@@ -145,7 +211,10 @@ class StageSelect:
             self.ui[1].opacify(1.0 if selected else .60 if available else .38)
             self.ui[1].draw(left + 46, bottom + 46, 104, 104)
             self._label(f'stage_{self.world}_{stage}', left + 46, bottom + 52, 21)
-            self._label('play' if available else 'soon', left + 46, bottom + 29, 11)
+            status = 'cleared' if (self.world, stage) in self.progress.cleared else 'play'
+            if not available:
+                status = 'locked' if stage_path(self.world, stage).is_file() else 'soon'
+            self._label(status, left + 46, bottom + 29, 11)
         self.ui[1].opacify(1.0)
         self.ui[3].draw(118, 51, 185, 72)
         self._label('back', 118, 49, 15, 120)

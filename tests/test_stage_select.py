@@ -4,12 +4,14 @@ from unittest.mock import patch
 from pico2d import SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDLK_ESCAPE, SDLK_RETURN
 
 from stage_select import StageSelect
+from stage_progress import StageProgress
 
 
 class StageSelectTests(unittest.TestCase):
     def setUp(self):
         # Input handling does not require a window or loaded artwork.
         self.menu = StageSelect.__new__(StageSelect)
+        self.menu.progress = StageProgress()
         self.menu.show_worlds()
         self.menu.world = 1
 
@@ -24,6 +26,7 @@ class StageSelectTests(unittest.TestCase):
         })()
 
     def test_world_selection_and_back_navigation(self):
+        self.menu.progress.unlock_all()
         self.menu.handle_event(self.click(1100, 340))
         self.assertEqual((self.menu.mode, self.menu.world), ('stages', 4))
         self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), ('play', 4, 1))
@@ -32,6 +35,7 @@ class StageSelectTests(unittest.TestCase):
         self.assertEqual(self.menu.handle_event(self.key(SDLK_ESCAPE)), ('title',))
 
     def test_only_existing_stages_can_start(self):
+        self.menu.progress.unlock_all()
         self.menu.show_stages(1)
         self.assertEqual(self.menu.handle_event(self.click(295, 230)), ('play', 1, 9))
         self.assertEqual(self.menu.stage, 9)

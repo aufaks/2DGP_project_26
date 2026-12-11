@@ -28,7 +28,7 @@ from recording_effect import draw_recording_effect
 from screen_edge_effect import ScreenEdgeEffect
 from stage_background import StageBackground
 from stage_map import StageMap
-from stage_progress import next_stage, stage_path
+from stage_progress import StageProgress, next_stage, stage_path
 from stage_select import StageSelect
 from title_screen import TitleScreen
 
@@ -70,6 +70,7 @@ game_complete = False
 screen = 'game'
 title_screen = None
 stage_select = None
+progress = StageProgress()
 pause_menu = None
 settings_menu = None
 game_over_effect = None
@@ -243,6 +244,15 @@ def pause_game():
     screen = 'pause'
 
 
+def enter_saved_stage(world, stage):
+    global world_number, stage_number, game_complete, screen
+    world_number, stage_number = world, stage
+    game_complete = False
+    reset_world(play_entry=True)
+    progress.enter(world, stage)
+    screen = 'stage_entry'
+
+
 def handle_events():
     global running, active_echo, active_echo_hotkey, recording_hotkey
     global recording_item_id, saved_player_actor
@@ -332,6 +342,10 @@ def handle_events():
             if action == 'start':
                 stage_select.show_worlds()
                 screen = 'select'
+            elif action == 'unlock_all':
+                progress.unlock_all()
+            elif action == 'resume' and progress.resume_stage:
+                enter_saved_stage(*progress.resume_stage)
             elif action == 'settings':
                 settings_menu.open(screen)
                 screen = 'settings'
@@ -341,12 +355,13 @@ def handle_events():
             action = sound.menu_event(stage_select, event, 'select')
             if action is not None:
                 if action[0] == 'title':
+                    title_screen.focus_default()
                     screen = 'title'
                 elif action[0] == 'play':
-                    world_number, stage_number = action[1:]
+                    enter_saved_stage(*action[1:])
+                elif action[0] == 'reset':
                     game_complete = False
-                    reset_world(play_entry=True)
-                    screen = 'stage_entry'
+                    world_number = stage_number = 1
         elif screen == 'pause':
             action = sound.menu_event(pause_menu, event, 'pause')
             if action == 'continue':
@@ -362,6 +377,8 @@ def handle_events():
                 stage_select.stage = stage_number
                 screen = 'select'
             elif action == 'title':
+                if title_screen is not None:
+                    title_screen.focus_default()
                 screen = 'title'
         elif screen == 'settings':
             if sound.menu_event(settings_menu, event, screen) == 'back':
@@ -642,6 +659,7 @@ def update_world(dt):
             hold_key_tracker.reset()
             hotkey_keys_down.clear()
             screen = 'stage_exit'
+            progress.finish(world_number, stage_number)
             sound.play('clear')
             break
 
@@ -719,6 +737,7 @@ def render_world():
 
 def main():
     global running, echo_slot_font, echo_slot_ui, item_slot_ui, screen, title_screen, stage_select
+    global progress
     global pause_menu, settings_menu, game_over_effect, screen_edge_effect
     running = True
     open_canvas(1280, 720)
@@ -728,8 +747,9 @@ def main():
     echo_slot_font = load_echo_slot_font()
     echo_slot_ui = EchoSlotUI()
     item_slot_ui = ItemSlotUI()
-    title_screen = TitleScreen()
-    stage_select = StageSelect()
+    progress = StageProgress.load()
+    title_screen = TitleScreen(progress)
+    stage_select = StageSelect(progress)
     pause_menu = PauseMenu()
     settings_menu = SettingsMenu(sound)
     game_over_effect = GameOverEffect()
