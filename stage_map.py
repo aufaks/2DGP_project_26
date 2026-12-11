@@ -6,9 +6,10 @@ from pico2d import pico2d as pico2d_core
 from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 
 from asset_cache import load_image
+from astral_sanctum import AstralSanctum
 from factory import Factory
 from cannon_system import CannonSystem
-from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, StageExit, Updraft, WindZone
+from game_objects import Crank, Door, EchoLever, EchoPlatform, MovingPlatform, PressurePlate, RunePortals, StageExit, Updraft, WindZone
 from item_system import ItemSystem, StageItem, KeyDoor, WateringCan
 from light_plant import LightPlant
 from water_plants import WaterPlants
@@ -61,12 +62,20 @@ class StageMap:
         self.echo_notice_seconds = 0.0
         self.animation_time = 0.0
         self.images = []
+        self.portals = None
+        if data.get('portal_pairs') or data.get('sanctum'):
+            sprites = Path(__file__).resolve().parent / 'sprite'
+            self.portals = RunePortals(
+                data.get('portal_pairs', ()), load_image(str(sprites / 'world_04' / 'rune_portal.png')),
+                load_image(str(sprites / 'interact_prompt_circle.png')),
+            )
         self.item_system = ItemSystem(
             (WateringCan if item.get('type') == 'watering_can' else StageItem)(item['id'], item['rect'],
                       load_image(str((self.path.parent / item['sprite']).resolve())),
                       item.get('icon_clip'), item.get('icon_angle', 0.0))
             for item in data.get('items', [])
         )
+        self.sanctum = AstralSanctum(data['sanctum'], self, load_image) if 'sanctum' in data else None
         if self.item_system.items:
             self.item_system.prompt = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'interact_prompt_circle.png'))
             self.item_system.glow = load_image(str(Path(__file__).resolve().parent / 'sprite' / 'echo_slot_particle.png'))
@@ -249,10 +258,18 @@ class StageMap:
 
     def update_mechanisms(self, actors, dt=1 / 60):
         actors = tuple(actors)
+        sanctum = getattr(self, 'sanctum', None)
+        if sanctum:
+            sanctum.travel(actors, dt)
+        travelers = ()
+        if getattr(self, 'portals', None):
+            travelers = self.portals.update(actors, dt, sanctum.portal_pairs() if sanctum else (), self.item_system)
         if getattr(self, 'light_plant', None) is not None:
             self.light_plant.update(actors, dt)
         if getattr(self, 'item_system', None) is not None:
-            self.item_system.update(actors, self, dt)
+            self.item_system.update(actors, self, dt, skip_pickup=travelers)
+            if sanctum:
+                sanctum.update(actors, dt)
             if getattr(self, 'factory', None):
                 self.factory.update(actors, self.item_system, dt)
             for door in self.key_doors:
@@ -320,6 +337,7 @@ class StageMap:
 
     def capture_state(self):
         return {
+            'sanctum': self.sanctum.snapshot() if getattr(self, 'sanctum', None) else None,
             'factory': self.factory.snapshot() if getattr(self, 'factory', None) else None,
             'water_plants': self.water_plants.snapshot() if getattr(self, 'water_plants', None) else None,
             'light_plant': self.light_plant.snapshot() if getattr(self, 'light_plant', None) else None,
@@ -368,6 +386,8 @@ class StageMap:
         }
 
     def restore_state(self, state):
+        if state.get('sanctum') is not None:
+            self.sanctum.restore(state['sanctum'])
         if state.get('factory') is not None:
             self.factory.restore(state['factory'])
         if getattr(self, 'water_plants', None) is not None and state.get('water_plants') is not None:
@@ -439,6 +459,10 @@ class StageMap:
                 image.clip_draw(*source, x, y, width, height)
         if self.light_plant is not None:
             self.light_plant.draw(camera)
+        if self.portals:
+            self.portals.draw(camera, self.sanctum.portal_pairs() if self.sanctum else ())
+        if self.sanctum:
+            self.sanctum.draw(camera)
         if self.water_plants is not None:
             self.water_plants.draw(camera)
         for (left, bottom, right, top), image, clip in self.glass_walls:
@@ -480,6 +504,8 @@ class StageMap:
         for obj in (*self.doors.values(), *self.pressure_plates, *self.cranks,
                     *self.echo_devices, *self.stage_exits, *self.levers):
             obj.draw(camera)
+        if self.sanctum:
+            self.sanctum.draw_exit(camera, self.stage_exits[0].rect)
         for rect, image in self.one_way_platforms:
             left, bottom, right, top = rect
             x, y, width, height = (left + right) / 2, (bottom + top) / 2, right - left, top - bottom

@@ -1,0 +1,83 @@
+{
+  "name": "거꾸로 흐르는 별빛",
+  "size": [3100, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04/astral_archive.jpg",
+  "player_spawn": [95, 148],
+  "portal_pairs": [
+    [
+      [300, 148],
+      [2900, 148]
+    ]
+  ],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 630],
+        [1050, 1820],
+        [2240, 3100]
+      ],
+      "pillars": [
+        [1220, 460, "tall"]
+      ]
+    },
+    "seals": {
+      "chime": {
+        "at": [1220, 600],
+        "chime": true
+      },
+      "west": {
+        "at": [400, 148]
+      },
+      "lens": {
+        "at": [1760, 148], "align": true
+      }
+    },
+    "altars": {
+      "tide": {
+        "at": [1510, 148],
+        "needs": ["chime"]
+      },
+      "vessel": {
+        "at": [2650, 148],
+        "needs": ["tide", "west", "lens"],
+        "bearer": "echo",
+        "received": ["up", "across"]
+      }
+    },
+    "wells": [
+      {
+        "span": [630, 1050],
+        "to": [1220, 845]
+      },
+      {
+        "span": [1820, 2240],
+        "to": [2370, 845]
+      }
+    ],
+    "relays": {
+      "up": {
+        "from": [510, 148],
+        "to": [1430, 148]
+      },
+      "across": {
+        "from": [1650, 148], "needs": ["lens"],
+        "to": [2440, 148]
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "prism",
+      "rect": [189, 148, 231, 190],
+      "sprite": "../../sprite/world_04/star_prism.png"
+    }
+  ],
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [2984, 148, 3100, 260]
+    }
+  ]
+}

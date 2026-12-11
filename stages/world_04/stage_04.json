@@ -1,0 +1,44 @@
+{
+  "name": "끝이 맞닿은 회랑",
+  "size": [2720, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04/astral_archive.jpg",
+  "player_spawn": [95, 148],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 700],
+        [1220, 2720]
+      ],
+      "pillars": [
+        [1720, 340, "low"]
+      ]
+    },
+    "seals": {
+      "west": {
+        "at": [380, 148]
+      },
+      "spire": {
+        "at": [1720, 340], "align": true
+      },
+      "bell": {
+        "at": [2310, 310],
+        "chime": true
+      }
+    },
+    "altars": {
+      "orbit": {
+        "at": [2510, 148],
+        "needs": ["west", "spire", "bell"]
+      }
+    },
+    "edge_seam": [145, 265]
+  },
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [2604, 148, 2720, 260]
+    }
+  ]
+}

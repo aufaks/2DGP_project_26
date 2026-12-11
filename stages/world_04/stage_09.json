@@ -1,0 +1,103 @@
+{
+  "name": "메아리의 중심",
+  "size": [4800, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04/astral_archive.jpg",
+  "player_spawn": [95, 148],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 700],
+        [1110, 1870],
+        [2320, 3160],
+        [3650, 4800]
+      ],
+      "pillars": [
+        [1250, 475, "tall"]
+      ]
+    },
+    "seals": {
+      "west": {
+        "at": [415, 148]
+      },
+      "zenith": {
+        "at": [1250, 625],
+        "chime": true
+      },
+      "middle": {
+        "at": [1740, 148]
+      },
+      "east": {
+        "at": [2800, 148], "trace_from": 2680
+      }
+    },
+    "altars": {
+      "sky": {
+        "at": [1610, 148],
+        "needs": ["west", "zenith"]
+      },
+      "meridian": {
+        "at": [2990, 148],
+        "needs": ["sky", "middle"],
+        "bearer": "echo",
+        "received": ["inner"]
+      },
+      "heart": {
+        "at": [4440, 148],
+        "needs": ["meridian", "west", "middle", "east"],
+        "bearer": "any",
+        "received": ["inner", "outer"]
+      }
+    },
+    "wells": [
+      {
+        "span": [700, 1110],
+        "to": [1250, 845]
+      }
+    ],
+    "edge_seam": [145, 265],
+    "stars": [
+      {
+        "at": [1550, 148],
+        "needs": []
+      },
+      {
+        "at": [2450, 148],
+        "needs": ["sky"]
+      },
+      {
+        "at": [3820, 148],
+        "needs": ["meridian"]
+      }
+    ],
+    "relays": {
+      "inner": {
+        "from": [545, 148],
+        "to": [2570, 148]
+      },
+      "outer": {
+        "from": [2880, 148], "needs": ["east"],
+        "to": [3980, 148]
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "wand",
+      "rect": [1409, 148, 1451, 190],
+      "sprite": "../../sprite/world_04/rift_wand.png"
+    },
+    {
+      "id": "prism",
+      "rect": [234, 148, 276, 190],
+      "sprite": "../../sprite/world_04/star_prism.png"
+    }
+  ],
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [4684, 148, 4800, 260]
+    }
+  ]
+}

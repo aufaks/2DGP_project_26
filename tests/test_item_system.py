@@ -28,6 +28,21 @@ class ItemSystemTests(unittest.TestCase):
         self.assertIsNone(self.items.held)
         self.assertEqual(self.item.rect, (120, 50, 140, 70))
 
+    def test_world_four_restores_two_real_items_to_their_separate_carriers(self):
+        self.items.allow_multiple_carriers = True
+        other = SimpleNamespace(x=300, y=50, get_collision_box=lambda: (282, 50, 318, 110))
+        prism = StageItem('prism', (300, 50, 330, 80), self.image)
+        self.items.items.append(prism)
+        self.assertTrue(self.items.pickup(self.actor))
+        self.assertTrue(self.items.pickup(other))
+        saved = self.items.snapshot()
+        self.assertIs(self.items.find_source_item('prism'), prism)
+        self.items.drop(other)
+        self.items.drop(self.actor)
+        self.items.restore(saved)
+        self.assertEqual(list(self.items.held_items()), [(self.actor, self.item), (other, prism)])
+        self.assertFalse(self.items.items)
+
     def test_passive_and_usable_items(self):
         self.items.pickup(self.actor)
         self.assertFalse(self.items.use(self.actor, object()))

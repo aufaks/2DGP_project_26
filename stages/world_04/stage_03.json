@@ -1,0 +1,55 @@
+{
+  "name": "별을 건네는 방",
+  "size": [2240, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04/astral_archive.jpg",
+  "player_spawn": [95, 148],
+  "portal_pairs": [
+    [
+      [385, 148],
+      [1260, 148]
+    ]
+  ],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 690],
+        [1110, 2240]
+      ]
+    },
+    "seals": {
+      "sender": {
+        "at": [520, 148],
+        "body": true
+      }
+    },
+    "altars": {
+      "offering": {
+        "at": [1760, 148],
+        "needs": ["sender"],
+        "bearer": "echo",
+        "received": ["letter"]
+      }
+    },
+    "relays": {
+      "letter": {
+        "from": [595, 148],
+        "to": [1450, 148]
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "prism",
+      "rect": [209, 148, 251, 190],
+      "sprite": "../../sprite/world_04/star_prism.png"
+    }
+  ],
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [2124, 148, 2240, 260]
+    }
+  ]
+}

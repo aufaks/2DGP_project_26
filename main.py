@@ -431,7 +431,8 @@ def reset_world(
         level_map.pixel_width,
         level_map.pixel_height,
         level_map.background_path,
-        tint={1: (195, 207, 222), 2: (190, 204, 194), 3: (146, 162, 178)}.get(world_number),
+        tint={1: (195, 207, 222), 2: (190, 204, 194), 3: (146, 162, 178),
+              4: (152, 141, 168)}.get(world_number),
     )
     game_world.add_object(stage_background, 0)
     game_world.add_object(level_map, 1)
@@ -600,6 +601,8 @@ def update_world(dt):
         for stage_exit in level_map.stage_exits:
             if echo_team and (echo_team.pilot or (level_map.factory and not level_map.factory.exit_open)):
                 continue
+            if getattr(level_map, 'sanctum', None) and not level_map.sanctum.exit_open:
+                continue
             left, bottom, right, top = stage_exit.rect
             al, ab, ar, at = player.get_collision_box()
             if (not player.grounded or ar <= left or al >= right
@@ -662,6 +665,8 @@ def render_world():
         else:
             hold_action_effect = None
     if level_map is not None and player is not None:
+        if getattr(level_map, 'sanctum', None):
+            level_map.sanctum.draw_seal_status()
         if level_map.echo_unlocked:
             if echo_team:
                 echo_slot_ui.draw_team(echo_team.slots)

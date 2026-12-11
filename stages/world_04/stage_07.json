@@ -1,0 +1,66 @@
+{
+  "name": "갈림 운명의 우물",
+  "size": [3000, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04_select.png",
+  "player_spawn": [95, 148],
+  "portal_pairs": [
+    [
+      [290, 148],
+      [2820, 148]
+    ]
+  ],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 640],
+        [1060, 1790],
+        [2230, 3000]
+      ],
+      "pillars": [
+        [1230, 490, "tall"],
+        [2440, 510, "tall"]
+      ]
+    },
+    "seals": {
+      "fork": {
+        "at": [455, 148]
+      },
+      "scribe": {
+        "at": [1460, 148], "trace_from": 1350
+      },
+      "east": {
+        "at": [2640, 148]
+      }
+    },
+    "altars": {
+      "map": {
+        "at": [1645, 148],
+        "needs": ["fork", "scribe"]
+      },
+      "destiny": {
+        "at": [2440, 510],
+        "needs": ["map", "fork", "scribe", "east"]
+      }
+    },
+    "wells": [
+      {
+        "span": [640, 1060],
+        "to": [1230, 845],
+        "switch": "fork",
+        "alternate": [2440, 845]
+      },
+      {
+        "span": [1790, 2230],
+        "to": [255, 845]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [2884, 148, 3000, 260]
+    }
+  ]
+}

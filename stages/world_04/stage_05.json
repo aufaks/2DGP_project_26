@@ -1,0 +1,63 @@
+{
+  "name": "별길을 짓는 자",
+  "size": [3180, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04_select.png",
+  "player_spawn": [95, 148],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 640],
+        [1020, 1780],
+        [2250, 3180]
+      ],
+      "pillars": [[2390, 508, "tall"]]
+    },
+    "seals": {
+      "dawn": {
+        "at": [330, 148]
+      },
+      "dusk": {
+        "at": [1640, 148]
+      }
+    },
+    "altars": {
+      "first": {
+        "at": [1470, 148],
+        "needs": ["dawn"]
+      },
+      "second": {
+        "at": [2760, 148],
+        "needs": ["first", "dusk"]
+      }
+    },
+    "stars": [
+      {
+        "at": [400, 148],
+        "needs": []
+      },
+      {
+        "at": [1190, 148],
+        "needs": []
+      },
+      {
+        "at": [2390, 508],
+        "needs": ["first"]
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "wand",
+      "rect": [184, 148, 226, 190],
+      "sprite": "../../sprite/world_04/rift_wand.png"
+    }
+  ],
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [3064, 148, 3180, 260]
+    }
+  ]
+}

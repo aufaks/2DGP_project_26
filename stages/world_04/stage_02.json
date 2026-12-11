@@ -1,0 +1,51 @@
+{
+  "name": "뒤집힌 종탑",
+  "size": [2000, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04_select.png",
+  "player_spawn": [95, 148],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 530],
+        [995, 1490],
+        [1620, 2000]
+      ],
+      "pillars": [
+        [1200, 510, "tall"]
+      ]
+    },
+    "seals": {
+      "bell": {
+        "at": [335, 310],
+        "chime": true
+      },
+      "crown": {
+        "at": [1200, 510]
+      }
+    },
+    "altars": {
+      "noon": {
+        "at": [1690, 148],
+        "needs": ["bell", "crown"]
+      }
+    },
+    "wells": [
+      {
+        "span": [530, 995],
+        "to": [1200, 845]
+      },
+      {
+        "span": [1490, 1620],
+        "to": [190, 845]
+      }
+    ]
+  },
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [1884, 148, 2000, 260]
+    }
+  ]
+}

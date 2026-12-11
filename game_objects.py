@@ -78,6 +78,68 @@ class EchoDevice:
                        77, 229, 246, filled=True)
 
 
+class RunePortals:
+    WIDTH = 132
+    REACH = 48
+
+    def __init__(self, pairs, image, prompt):
+        self.destinations = {}
+        for first, second in pairs:
+            a, b = tuple(first), tuple(second)
+            if a == b or a in self.destinations or b in self.destinations:
+                raise ValueError('Each portal must have one distinct partner')
+            self.destinations[a], self.destinations[b] = b, a
+        self.image = image
+        self.prompt = prompt
+        self.nearby = None
+
+    def update(self, actors, dt, extra_pairs=(), items=None):
+        self.nearby = None
+        travelers = []
+        destinations = self.destinations
+        if extra_pairs:
+            destinations = dict(destinations)
+            for first, second in extra_pairs:
+                a, b = tuple(first), tuple(second)
+                destinations[a], destinations[b] = b, a
+        for actor in actors:
+            if actor.frozen or not actor.grounded:
+                continue
+            for x, y in destinations:
+                if abs(actor.x - x) > self.REACH or abs(actor.y - y) > 2:
+                    continue
+                if dt > 0 and actor.last_command.interact_pressed:
+                    if items and not items.held_for(actor) and items.pickup(actor):
+                        break
+                    x, y = destinations[x, y]
+                    actor.x, actor.y = x, y
+                    actor.velocity_y = actor.wind_velocity_x = 0
+                    travelers.append(actor)
+                if not getattr(actor, 'is_echo', False) or actor.recording:
+                    self.nearby = (x, y)
+                break
+        return travelers
+
+    def draw(self, camera, extra_pairs=()):
+        height = self.WIDTH * self.image.h / self.image.w
+        extra_ends = {tuple(point) for pair in extra_pairs for point in pair}
+        for x, y in self.destinations.keys() | extra_ends:
+            base = (x, y, x, y)
+            tint = (255, 161, 222) if (x, y) in extra_ends else (255, 255, 255)
+            SDL_SetTextureColorMod(self.image.texture, *tint)
+            try:
+                _draw_sprite(self.image, base, camera, self.WIDTH, height)
+            finally:
+                SDL_SetTextureColorMod(self.image.texture, 255, 255, 255)
+            if self.nearby == (x, y):
+                px, py = x, y + height + 23
+                size = 38
+                if camera:
+                    px, py = camera.world_to_screen(px, py)
+                    size = camera.transform_size(size)
+                self.prompt.clip_draw(501, 243, 534, 541, px, py, size, size)
+
+
 class StageExit:
     def __init__(self, object_id, rect, style='arch'):
         self.object_id = object_id

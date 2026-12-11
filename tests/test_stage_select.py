@@ -26,7 +26,7 @@ class StageSelectTests(unittest.TestCase):
     def test_world_selection_and_back_navigation(self):
         self.menu.handle_event(self.click(1100, 340))
         self.assertEqual((self.menu.mode, self.menu.world), ('stages', 4))
-        self.assertIsNone(self.menu.handle_event(self.key(SDLK_RETURN)))
+        self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), ('play', 4, 1))
         self.menu.handle_event(self.key(SDLK_ESCAPE))
         self.assertEqual(self.menu.mode, 'world')
         self.assertEqual(self.menu.handle_event(self.key(SDLK_ESCAPE)), ('title',))

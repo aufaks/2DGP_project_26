@@ -1,0 +1,48 @@
+{
+  "name": "쌍문 회랑",
+  "size": [2000, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04_select.png",
+  "player_spawn": [95, 148],
+  "portal_pairs": [
+    [
+      [360, 148],
+      [1050, 148]
+    ]
+  ],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 540],
+        [900, 2000]
+      ],
+      "pillars": [
+        [1710, 510, "tall"]
+      ]
+    },
+    "seals": {
+      "sun": {
+        "at": [195, 148]
+      },
+      "moon": {
+        "at": [1280, 148]
+      }
+    },
+    "seal_gates": [
+      {"seal": "sun", "pair": [[1460, 148], [1680, 510]]}
+    ],
+    "altars": {
+      "conjunction": {
+        "at": [1735, 510],
+        "needs": ["sun", "moon"]
+      }
+    }
+  },
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [1884, 148, 2000, 260]
+    }
+  ]
+}

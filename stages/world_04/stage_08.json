@@ -1,0 +1,82 @@
+{
+  "name": "환상 사서의 서고",
+  "size": [3600, 900],
+  "camera_zoom": 0.8,
+  "background": "../../sprite/world_04/astral_archive.jpg",
+  "player_spawn": [95, 148],
+  "sanctum": {
+    "terrain": {
+      "banks": [
+        [0, 680],
+        [1150, 2100],
+        [2560, 3600]
+      ],
+      "pillars": [[1590, 328, "low"]]
+    },
+    "seals": {
+      "coast": {
+        "at": [465, 148]
+      },
+      "watch": {
+        "at": [3200, 148], "align": true
+      },
+      "herald": {
+        "at": [240, 310],
+        "chime": true
+      }
+    },
+    "altars": {
+      "archive": {
+        "at": [3310, 148],
+        "needs": ["herald"],
+        "bearer": "echo",
+        "received": ["scroll"]
+      },
+      "return": {
+        "at": [1950, 148],
+        "needs": ["archive", "coast", "watch", "herald"]
+      }
+    },
+    "stars": [
+      {
+        "at": [390, 148],
+        "needs": []
+      },
+      {
+        "at": [1290, 148],
+        "needs": ["coast"]
+      },
+      {
+        "at": [2740, 148],
+        "needs": []
+      }
+    ],
+    "edge_seam": [145, 265],
+    "miniature_gallery": {"span": [2850, 3250], "canopy": [3010, 196, 3170, 528]},
+    "relays": {
+      "scroll": {
+        "from": [1810, 148],
+        "to": [2925, 148]
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "wand",
+      "rect": [3309, 148, 3351, 190],
+      "sprite": "../../sprite/world_04/rift_wand.png"
+    },
+    {
+      "id": "prism",
+      "rect": [1569, 328, 1611, 370],
+      "sprite": "../../sprite/world_04/star_prism.png"
+    }
+  ],
+  "objects": [
+    {
+      "id": "exit",
+      "type": "StageExit",
+      "rect": [3484, 148, 3600, 260]
+    }
+  ]
+}

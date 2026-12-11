@@ -68,7 +68,10 @@ class MainCharacter:
         self.y = float(y)
         self.ground_y = float(ground_y)
         self.collision_map = collision_map
-        self.DRAW_SIZE *= getattr(collision_map, 'character_scale', 1.0)
+        self.base_draw_size = self.DRAW_SIZE * getattr(collision_map, 'character_scale', 1.0)
+        self.DRAW_SIZE = self.base_draw_size
+        self.magic_scale = 1.
+        self.update_world_scale()
         self.velocity_y = 0.0
         self.wind_velocity_x = 0.0
         self.grounded = (
@@ -99,6 +102,17 @@ class MainCharacter:
         self.last_command = PlayerCommand()
         self.frozen = False
         self.freeze_effect_time = 0.0
+
+    def update_world_scale(self):
+        sanctum = getattr(self.collision_map, 'sanctum', None)
+        scale = sanctum.scale_at(self.x) if sanctum else 1.
+        if self.magic_scale == scale:
+            return
+        self.magic_scale = scale
+        self.DRAW_SIZE = self.base_draw_size * self.magic_scale
+        self.COLLIDER_WIDTH = MainCharacter.COLLIDER_WIDTH * self.magic_scale
+        self.COLLIDER_HEIGHT = MainCharacter.COLLIDER_HEIGHT * self.magic_scale
+        self.JUMP_SPEED = MainCharacter.JUMP_SPEED * self.magic_scale ** .5
 
     def handle_event(self, event):
         if event.type == SDL_KEYDOWN:
@@ -174,6 +188,7 @@ class MainCharacter:
     def restore_pose(self, pose):
         self.x = pose.x
         self.y = pose.y
+        self.update_world_scale()
         self.facing_left = pose.facing_left
         self.velocity_y = pose.velocity_y
         self.wind_velocity_x = pose.wind_velocity_x
@@ -197,6 +212,8 @@ class MainCharacter:
         )
 
     def update(self, dt=1 / 60, command=None):
+        if getattr(self.collision_map, 'sanctum', None):
+            self.update_world_scale()
         dt = max(0.0, min(float(dt), self.MAX_DELTA_TIME))
         if self.frozen:
             self.freeze_effect_time += dt

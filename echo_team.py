@@ -92,9 +92,7 @@ class EchoTeam:
         self.record_index = index
         self.pilot = self._spawn(index, recording=True)
         items = self.stage.item_system
-        if items.owner is self.body:
-            # Rehearse with the real cell inside the reversible take.
-            items.owner = self.pilot
+        items.transfer_carried_item(self.body, self.pilot)
         self.pilot.pressed_keys.update(self.body.pressed_keys)
         self.body.pressed_keys.clear()
         self.body.last_command = PlayerCommand()

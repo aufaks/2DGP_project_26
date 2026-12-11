@@ -86,6 +86,8 @@ class ItemSystem:
         self.items = list(items)
         self.held = None
         self.owner = None
+        self.allow_multiple_carriers = False
+        self.other_carriers = []
         self.echo_held = []
         self.echo_holograms = []
         self.prompt = None
@@ -97,17 +99,25 @@ class ItemSystem:
         echo_item = self._get_actor_item(self.echo_held, actor)
         if echo_item is not None:
             return echo_item
-        return self.held if self.owner is actor else None
+        return self.held if self.owner is actor else self._get_actor_item(self.other_carriers, actor)
 
     def held_items(self):
         if self.held is not None and self.owner is not None:
             yield self.owner, self.held
         yield from self.echo_held
+        yield from self.other_carriers
+
+    def transfer_carried_item(self, source, destination):
+        if self.owner is source:
+            self.owner = destination
+        for index, (owner, item) in enumerate(self.other_carriers):
+            if owner is source:
+                self.other_carriers[index] = (destination, item)
 
     def find_source_item(self, item_id):
-        if (self.held is not None and self.held.item_id == item_id
-                and self.held.hologram_owner is None):
-            return self.held
+        for _, item in self.held_items():
+            if item.item_id == item_id and item.hologram_owner is None:
+                return item
         return next((item for item in self.items
                      if item.item_id == item_id
                      and item.hologram_owner is None), None)
@@ -169,12 +179,19 @@ class ItemSystem:
         elif self.held is None:
             self.held = item
             self.owner = actor
+        elif self.allow_multiple_carriers:
+            self.other_carriers.append((actor, item))
         else:
             self.items.append(item)
             return False
         return True
 
     def drop(self, actor):
+        other = self._pop_actor_item(self.other_carriers, actor)
+        if other is not None:
+            self._place_item(other, actor)
+            self.items.append(other)
+            return True
         hologram = self._pop_actor_item(self.echo_held, actor)
         if hologram is not None:
             self._place_item(hologram, actor)
@@ -204,11 +221,18 @@ class ItemSystem:
     def snapshot(self):
         stage_items = (item for item in self.items
                        if item.hologram_owner is None)
-        return (tuple((item, item.rect, item.velocity_y) for item in stage_items),
-                (self.held, self.held.rect, self.owner, self.held.velocity_y) if self.held is not None else None)
+        state = (tuple((item, item.rect, item.velocity_y) for item in stage_items),
+                 (self.held, self.held.rect, self.owner, self.held.velocity_y) if self.held is not None else None)
+        if self.allow_multiple_carriers:
+            return (*state, tuple((actor, item, item.rect, item.velocity_y) for actor, item in self.other_carriers))
+        return state
 
     def restore(self, state):
-        items, held = state
+        items, held, *extra = state
+        self.other_carriers = []
+        for actor, item, rect, speed in extra[0] if extra else ():
+            item.rect, item.velocity_y = rect, speed
+            self.other_carriers.append((actor, item))
         holograms = [item for item in self.items
                      if item.hologram_owner is not None]
         self.items = []
@@ -223,7 +247,7 @@ class ItemSystem:
             self.held.rect = held[1]
             self.held.velocity_y = held[3]
 
-    def update(self, actors, stage, dt):
+    def update(self, actors, stage, dt, *, skip_pickup=()):
         self.nearby = None
         factory = getattr(stage, 'factory', None)
         for item in self.items:
@@ -256,7 +280,7 @@ class ItemSystem:
                         self.nearby = item
                         break
             held = command.interact_held
-            if held and not command.item_drop_pressed:
+            if held and not command.item_drop_pressed and actor not in skip_pickup:
                 self.pickup(actor)
             actor._item_interact_was_held = held
             if command.item_drop_pressed:
@@ -278,16 +302,19 @@ class ItemSystem:
                 size = camera.transform_size(size)
             # The original artwork has a wide transparent margin.
             self.prompt.clip_draw(501, 243, 534, 541, x, y, size, size)
-        if self.held is not None and self.owner is not None:
-            self._draw_held_item(self.held, self.owner, camera)
-        for actor, item in self.echo_held:
+        for actor, item in self.held_items():
             self._draw_held_item(item, actor, camera)
 
     @staticmethod
     def _draw_held_item(item, owner, camera):
         image = item.image
-        x, y = owner.x, owner.y + 82
-        width = 40
+        scale = getattr(owner, 'magic_scale', 1.0)
+        x, y = owner.x, owner.y + 82 * scale
+        width = 40 * scale
+        if scale < 1:
+            # Carry the prism at hand height inside the miniature gallery.
+            x += (-1 if owner.facing_left else 1) * 22 * scale
+            y = owner.y + 37 * scale
         clip = item.icon_clip
         height = width * (clip[3] / clip[2] if clip else image.h / image.w)
         if camera is not None:

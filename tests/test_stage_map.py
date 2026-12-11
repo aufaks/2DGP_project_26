@@ -2,7 +2,14 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
+
+from pico2d import SDL_KEYDOWN, SDLK_e
+
+import game_world
+from echo_team import EchoTeam
+from main_character import MainCharacter
 
 from game_objects import (
     Crank, Door, EchoDevice, EchoPlatform, MovingPlatform, PressurePlate,
@@ -36,6 +43,28 @@ class StageMapTests(unittest.TestCase):
         self.assertEqual(next_stage(1, 9), (2, 1))
         self.assertEqual(next_stage(3, 9), (4, 1))
         self.assertIsNone(next_stage(4, 9))
+
+    def test_third_slot_replays_portal_press_once_and_rewinds_after_recording(self):
+        dt = 1 / 60
+        with patch('stage_map.load_image'), patch('main_character.load_image'), \
+                patch.object(game_world, 'world', [[] for _ in range(6)]):
+            stage = StageMap(stage_path(4, 1))
+            entrance, destination = next(iter(stage.portals.destinations.items()))
+            body = MainCharacter(x=entrance[0], y=entrance[1], collision_map=stage)
+            team = EchoTeam(body, stage, 3, dt)
+            game_world.add_object(body, 3)
+            team.record(2)
+            team.pilot.handle_event(SimpleNamespace(type=SDL_KEYDOWN, key=SDLK_e))
+            for _ in range(5):
+                team.tick(dt)
+                self.assertEqual(team.pilot.capture_position(), destination)
+            team.finish()
+            self.assertEqual(body.capture_position(), entrance)
+            team.play(2)
+            for _ in range(4):
+                team.tick(dt)
+                self.assertEqual(team.slots[2].echo.capture_position(), destination)
+                self.assertEqual(body.capture_position(), entrance)
 
     def test_custom_objects_and_slopes(self):
         data = {
