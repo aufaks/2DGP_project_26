@@ -10,6 +10,7 @@ from sdl2 import (
 )
 
 import game_world
+from game_audio import sound
 import main_character
 from action_recorder import ActionRecorder
 from camera import Camera, OffsetCamera
@@ -22,6 +23,7 @@ from game_over_effect import GameOverEffect
 from hold_action_effect import draw_hold_action_effect
 from hold_key_tracker import HoldKeyTracker
 from pause_menu import PauseMenu
+from settings_menu import SettingsMenu
 from recording_effect import draw_recording_effect
 from screen_edge_effect import ScreenEdgeEffect
 from stage_background import StageBackground
@@ -69,6 +71,7 @@ screen = 'game'
 title_screen = None
 stage_select = None
 pause_menu = None
+settings_menu = None
 game_over_effect = None
 screen_edge_effect = None
 game_over_elapsed = 0.0
@@ -123,6 +126,7 @@ def stop_recording():
     action_recorder.stop()
     recording_hotkey = None
     if recording_echo is not None:
+        sound.play('record_end')
         if player is not None:
             player.pressed_keys.update(recording_echo.pressed_keys)
             player.frozen = False
@@ -163,6 +167,7 @@ def start_recording(palette_index=0, hotkey=None):
                              if level_map is not None and hasattr(level_map, 'capture_state')
                              else None)
     action_recorder.start(player)
+    sound.play(f'record_{palette_index}')
     recording_hotkey = hotkey
     saved_echo_position = None
     saved_echo_stage_state = None
@@ -199,6 +204,7 @@ def stop_echo_playback():
     global active_echo, active_echo_hotkey
 
     if active_echo is not None:
+        sound.play('echo_end')
         if level_map is not None and hasattr(level_map, 'item_system'):
             level_map.item_system.remove_echo_items(active_echo)
             level_map.item_system.drop(active_echo)
@@ -233,6 +239,7 @@ def pause_game():
     hold_key_tracker.reset()
     hotkey_keys_down.clear()
     pause_menu.selected = 0
+    sound.play('pause')
     screen = 'pause'
 
 
@@ -250,9 +257,11 @@ def handle_events():
         if echo_team:
             if key == SDLK_c:
                 echo_team.save()
+                sound.play('save')
                 hold_action_effect = ('save', time.perf_counter())
             elif key == SDLK_z:
                 echo_team.restore()
+                sound.play('rewind')
                 hold_action_effect = ('restore', time.perf_counter())
             continue
         controlled_actor = recording_echo or player
@@ -273,6 +282,7 @@ def handle_events():
                 saved_player_recording_palette_index = recording_palette_index
                 saved_player_actor = controlled_actor
             hold_action_effect = ('save', time.perf_counter())
+            sound.play('save')
         elif (
             key == SDLK_z
             and controlled_actor is not None
@@ -284,6 +294,7 @@ def handle_events():
             saved_position = (saved_echo_position if recording_echo is not None
                               else saved_player_position)
             if saved_position is not None:
+                sound.play('rewind')
                 controlled_actor.restore_position(saved_position)
                 restored_stage_state = (saved_echo_stage_state if recording_echo is not None
                                         else saved_stage_state)
@@ -317,14 +328,17 @@ def handle_events():
         elif screen in ('game_over', 'stage_exit', 'stage_entry'):
             continue
         elif screen == 'title':
-            action = title_screen.handle_event(event)
+            action = sound.menu_event(title_screen, event, 'title')
             if action == 'start':
                 stage_select.show_worlds()
                 screen = 'select'
+            elif action == 'settings':
+                settings_menu.open(screen)
+                screen = 'settings'
             elif action == 'quit':
                 running = False
         elif screen == 'select':
-            action = stage_select.handle_event(event)
+            action = sound.menu_event(stage_select, event, 'select')
             if action is not None:
                 if action[0] == 'title':
                     screen = 'title'
@@ -334,18 +348,25 @@ def handle_events():
                     reset_world(play_entry=True)
                     screen = 'stage_entry'
         elif screen == 'pause':
-            action = pause_menu.handle_event(event)
+            action = sound.menu_event(pause_menu, event, 'pause')
             if action == 'continue':
                 screen = 'game'
             elif action == 'restart':
                 reset_world()
                 screen = 'game'
+            elif action == 'settings':
+                settings_menu.open(screen)
+                screen = 'settings'
             elif action == 'stage_select':
                 stage_select.show_stages(world_number)
                 stage_select.stage = stage_number
                 screen = 'select'
             elif action == 'title':
                 screen = 'title'
+        elif screen == 'settings':
+            if sound.menu_event(settings_menu, event, screen) == 'back':
+                sound.save_volumes()
+                screen = settings_menu.origin
         elif (
             screen == 'game'
             and event.type == SDL_KEYDOWN
@@ -357,6 +378,7 @@ def handle_events():
             stage_select.stage = stage_number
             screen = 'select'
         elif event.type == SDL_KEYDOWN and event.key == SDLK_r:
+            sound.play('rewind')
             reset_world()
             screen = 'game'
         elif event.type == SDL_KEYDOWN and event.key in (SDLK_c, SDLK_z):
@@ -399,6 +421,7 @@ def handle_events():
                         palette_index=PLAYBACK_HOTKEYS[event.key],
                     )
                     active_echo_hotkey = event.key
+                    sound.play(f'replay_{PLAYBACK_HOTKEYS[event.key]}')
                     create_recorded_item_hologram(active_echo)
                     game_world.add_object(active_echo, 3)
         elif event.type == SDL_KEYUP and event.key in hotkey_keys_down:
@@ -426,6 +449,7 @@ def reset_world(
 
     game_world.world = [[] for _ in range(6)]
     level_map = StageMap(stage_path(world_number, stage_number))
+    sound.observe(level_map, baseline=True)
     camera.zoom = level_map.camera_zoom
     stage_background = StageBackground(
         level_map.pixel_width,
@@ -507,6 +531,7 @@ def enter_game_over():
     hotkey_keys_down.clear()
     game_over_elapsed = 0.0
     screen = 'game_over'
+    sound.play('fail')
 
 
 def player_touches_laser():
@@ -532,6 +557,7 @@ def update_world(dt):
             following = next_stage(world_number, stage_number)
             if following is None:
                 game_complete = True
+                sound.play('complete')
                 stage_select.show_stages(world_number)
                 screen = 'select'
             elif stage_path(*following).is_file():
@@ -551,6 +577,7 @@ def update_world(dt):
                 camera.follow(player.x, player.y, level_map.pixel_width, level_map.pixel_height)
             else:
                 reset_world(keep_recording=True, preserve_checkpoint=True)
+            sound.play('resume')
             screen = 'game'
         return
     if screen != 'game':
@@ -615,12 +642,18 @@ def update_world(dt):
             hold_key_tracker.reset()
             hotkey_keys_down.clear()
             screen = 'stage_exit'
+            sound.play('clear')
             break
 
 def render_world():
     global hold_action_effect
 
     clear_game_canvas()
+    if screen == 'settings' and settings_menu.origin == 'title':
+        title_screen.draw(background_only=True)
+        settings_menu.draw()
+        update_canvas()
+        return
     if screen == 'title':
         title_screen.draw()
         update_canvas()
@@ -647,6 +680,10 @@ def render_world():
         return
     if screen == 'pause':
         pause_menu.draw()
+        update_canvas()
+        return
+    if screen == 'settings':
+        settings_menu.draw()
         update_canvas()
         return
     if action_recorder.is_recording or (echo_team and echo_team.pilot):
@@ -682,9 +719,10 @@ def render_world():
 
 def main():
     global running, echo_slot_font, echo_slot_ui, item_slot_ui, screen, title_screen, stage_select
-    global pause_menu, game_over_effect, screen_edge_effect
+    global pause_menu, settings_menu, game_over_effect, screen_edge_effect
     running = True
     open_canvas(1280, 720)
+    sound.open()
     screen_edge_effect = ScreenEdgeEffect()
     configure_game_window()
     echo_slot_font = load_echo_slot_font()
@@ -693,6 +731,7 @@ def main():
     title_screen = TitleScreen()
     stage_select = StageSelect()
     pause_menu = PauseMenu()
+    settings_menu = SettingsMenu(sound)
     game_over_effect = GameOverEffect()
     screen = 'title'
     last_frame_time = time.perf_counter()
@@ -709,8 +748,11 @@ def main():
             accumulator -= FIXED_DT
         if screen not in ('game', 'game_over', 'stage_exit', 'stage_entry'):
             accumulator = 0.0
+        music_screen = settings_menu.origin if screen == 'settings' else screen
+        sound.mix(music_screen, world_number, camera, action_recorder.is_recording or (echo_team and echo_team.pilot))
         render_world()
         delay(0.01)
+    sound.close()
     close_canvas()
 
 

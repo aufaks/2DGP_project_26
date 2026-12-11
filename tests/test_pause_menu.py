@@ -37,6 +37,8 @@ class PauseMenuTests(unittest.TestCase):
         self.assertIsNone(self.menu.handle_event(self.key(SDLK_DOWN)))
         self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), 'restart')
         self.assertIsNone(self.menu.handle_event(self.key(SDLK_DOWN)))
+        self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), 'settings')
+        self.assertIsNone(self.menu.handle_event(self.key(SDLK_DOWN)))
         self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), 'stage_select')
         self.assertIsNone(self.menu.handle_event(self.key(SDLK_DOWN)))
         self.assertEqual(self.menu.handle_event(self.key(SDLK_RETURN)), 'title')

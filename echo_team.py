@@ -6,6 +6,7 @@ from pico2d import draw_line
 from action_recorder import ActionRecorder
 from echo_character import EchoCharacter
 from game_commands import PlayerCommand
+from game_audio import sound
 import game_world
 
 
@@ -67,10 +68,12 @@ class EchoTeam:
         slot = self.slots[index]
         if slot.echo is not None:
             self.stop(index)
+            sound.play('echo_end')
         elif slot.tape.has_recording:
             game_world.remove_object(slot.preview)
             slot.preview = None
             slot.echo = self._spawn(index)
+            sound.play(f'replay_{index}')
             game_world.add_object(slot.echo, 3)
 
     def record(self, index):
@@ -88,6 +91,7 @@ class EchoTeam:
         self.before = (self.body.capture_pose(), self.stage.capture_state(), others,
                        self.saved_tapes())
         slot.tape.start(self.body)
+        sound.play(f'record_{index}')
         self.preview(index)
         self.record_index = index
         self.pilot = self._spawn(index, recording=True)
@@ -109,6 +113,7 @@ class EchoTeam:
         if self.pilot is None:
             return
         index = self.record_index
+        sound.play('record_end')
         self.slots[index].tape.stop()
         keys = self.pilot.pressed_keys.copy()
         self.release(self.pilot)
@@ -141,6 +146,7 @@ class EchoTeam:
         for i, slot in enumerate(self.slots):
             if slot.echo and (slot.echo.finished or slot.echo.sprite_top() < 0):
                 self.stop(i)
+                sound.play('echo_end')
         if self.pilot and (auto_finish or self.pilot.sprite_top() < 0):
             self.finish()
 

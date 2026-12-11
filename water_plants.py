@@ -1,4 +1,7 @@
 """Temporary growing platforms activated by a watering can."""
+from game_audio import sound
+
+
 class WaterPlants:
     GROW_TIME = 2.0
     HOLD_TIME = 1.0
@@ -24,6 +27,7 @@ class WaterPlants:
                 if self.timers[i] >= 0:
                     return False
                 self.timers[i] = 0.0
+                sound.play('water', actor.x)
                 return True
         return False
 

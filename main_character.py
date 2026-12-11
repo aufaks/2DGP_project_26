@@ -6,6 +6,7 @@ from sdl2 import SDL_SetTextureColorMod
 
 from asset_cache import load_image
 from game_commands import ActorPose, PlayerCommand
+from game_audio import sound
 
 
 class MainCharacter:
@@ -134,6 +135,7 @@ class MainCharacter:
             elif event.key == SDLK_SPACE and self.grounded:
                 self.grounded = False
                 self.velocity_y = self.JUMP_SPEED
+                sound.play('jump', self.x, soft=getattr(self, 'is_echo', False))
                 self._set_state('JUMP')
                 self._jump_pressed = True
             elif event.key == SDLK_SPACE and first_press:
@@ -213,7 +215,10 @@ class MainCharacter:
 
     def update(self, dt=1 / 60, command=None):
         if getattr(self.collision_map, 'sanctum', None):
+            old_scale = self.magic_scale
             self.update_world_scale()
+            if self.magic_scale != old_scale:
+                sound.play('shrink', self.x, soft=getattr(self, 'is_echo', False))
         dt = max(0.0, min(float(dt), self.MAX_DELTA_TIME))
         if self.frozen:
             self.freeze_effect_time += dt
@@ -239,6 +244,7 @@ class MainCharacter:
         if command.jump_pressed and self.grounded:
             self.grounded = False
             self.velocity_y = self.JUMP_SPEED
+            sound.play('jump', self.x, soft=getattr(self, 'is_echo', False))
             self._set_state('JUMP')
 
         self.is_moving = bool(move_x)
@@ -249,6 +255,7 @@ class MainCharacter:
         updraft = updraft_at(self.x, self.y) if updraft_at else 0.0
         if self.grounded and updraft > self.GRAVITY:
             self.grounded = False
+            sound.play('wind', self.x, soft=getattr(self, 'is_echo', False))
             self.velocity_y = max(self.velocity_y, 80.0)
         was_grounded = self.grounded
         if self.collision_map is None:
@@ -257,6 +264,7 @@ class MainCharacter:
             self.facing_left = move_x < 0
 
         movement_y = 0.0
+        step_start_x = self.x
         if not self.grounded:
             self.velocity_y += (updraft - self.GRAVITY) * dt
             if updraft:
@@ -300,6 +308,7 @@ class MainCharacter:
         if not self.grounded:
             self._set_state('JUMP' if self.velocity_y > 0 else 'FALL')
         elif not was_grounded:
+            sound.play('land', self.x, soft=getattr(self, 'is_echo', False))
             self._set_state('RUN' if move_x else 'LAND')
         elif self.state == 'LAND':
             if move_x:
@@ -311,7 +320,10 @@ class MainCharacter:
 
         self.animation_time += dt
         if self.state == 'RUN' and self.is_moving:
+            step = int(self.run_animation_time * 4)
             self.run_animation_time += dt
+            if int(self.run_animation_time * 4) != step and abs(self.x - step_start_x) > .1:
+                sound.play('step', self.x, soft=getattr(self, 'is_echo', False))
 
     def draw(self, camera=None):
         cannon = getattr(self.collision_map, 'cannon', None)

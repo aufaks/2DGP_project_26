@@ -14,11 +14,14 @@ class TitleScreen:
     BUTTON_LEFT = 1000
     BUTTON_RIGHT = 1212
     BUTTON_HEIGHT = 52
-    BUTTON_BOTTOMS = (154, 88)
+    BUTTON_BOTTOMS = (220, 154, 88)
+    ACTIONS = ('start', 'settings', 'quit')
+
     def __init__(self):
         self.background = load_image(os.path.join('sprite', 'title_screen.png'))
         self.buttons = (
             load_image(os.path.join('sprite', 'title_button_0.png')),
+            load_image(os.path.join('sprite', 'title_button_settings.png')),
             load_image(os.path.join('sprite', 'title_button_1.png')),
         )
         for button in self.buttons:
@@ -39,20 +42,22 @@ class TitleScreen:
             if event.key == SDLK_ESCAPE:
                 return 'quit'
             if event.key in (SDLK_UP, SDLK_DOWN):
-                self.selected = 1 - self.selected
+                self.selected = (self.selected + (1 if event.key == SDLK_DOWN else -1)) % len(self.ACTIONS)
             elif event.key in (SDLK_RETURN, SDLK_SPACE):
-                return ('start', 'quit')[self.selected]
+                return self.ACTIONS[self.selected]
         elif event.type in (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN):
             index = self.button_at(event.x, event.y)
             if index is not None:
                 self.selected = index
                 if event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
-                    return ('start', 'quit')[index]
+                    return self.ACTIONS[index]
         return None
 
-    def draw(self):
+    def draw(self, *, background_only=False):
         self.background.draw(self.WIDTH // 2, self.HEIGHT // 2,
                              self.WIDTH, self.HEIGHT)
+        if background_only:
+            return
         for index, bottom in enumerate(self.BUTTON_BOTTOMS):
             selected = index == self.selected
             button = self.buttons[index]

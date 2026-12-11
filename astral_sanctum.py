@@ -1,5 +1,6 @@
 """World four's star seals, spatial seams and material-only relays."""
 from pathlib import Path
+from game_audio import sound
 from math import pi, sin
 
 from sdl2 import SDL_SetTextureColorMod
@@ -136,6 +137,7 @@ class AstralSanctum:
                 continue
             dest = self.fall_destination(actor.x, actor.y)
             if dest and dt:
+                sound.play('portal', actor.x)
                 actor.x, actor.y = dest
                 actor.grounded = False
                 actor.velocity_y = min(0, actor.velocity_y)
@@ -144,8 +146,10 @@ class AstralSanctum:
             if self.seam and dt and self.seam[0] <= actor.y < self.seam[1]:
                 margin = actor.COLLIDER_WIDTH / 2
                 if command.move_x < 0 and actor.x <= margin + .01:
+                    sound.play('portal', actor.x)
                     actor.x = width - margin - 5
                 elif command.move_x > 0 and actor.x >= width - margin - .01:
+                    sound.play('portal', actor.x)
                     actor.x = margin + 5
             if not actor.grounded:
                 continue
@@ -156,6 +160,7 @@ class AstralSanctum:
                     if not getattr(actor, 'is_echo', False) or actor.recording:
                         self.focus_hint = (actor.x, actor.y + 100)
                     if dt and command.item_use_pressed:
+                        sound.play('cast', actor.x)
                         self.cast_pair = ((actor.x, actor.y), tuple(star))
 
     def update(self, actors, dt):
@@ -175,6 +180,7 @@ class AstralSanctum:
                             self.sent.add(name)
                         break
             if dest and dt:
+                sound.play('relay', x)
                 dx, dy = dest[0] - x, dest[1] - b
                 item.rect = l + dx, b + dy, r + dx, t + dy
                 item.velocity_y = 0
@@ -200,6 +206,7 @@ class AstralSanctum:
                 if altar.get('bearer') and getattr(items.held_for(actor), 'item_id', None) != 'prism':
                     continue
                 self.lit.add(name)
+                sound.play('altar', actor.x)
                 break
 
     def update_seals(self, actors, dt):

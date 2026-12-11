@@ -6,6 +6,7 @@ from pico2d import pico2d as pico2d_core
 from sdl2 import SDL_BLENDMODE_BLEND, SDL_SetRenderDrawBlendMode
 
 from asset_cache import load_image
+from game_audio import sound
 from astral_sanctum import AstralSanctum
 from factory import Factory
 from cannon_system import CannonSystem
@@ -327,6 +328,7 @@ class StageMap:
             pressed = sum(plate.is_pressed and object_id in plate.target_ids
                           for plate in self.pressure_plates)
             door.update(pressed, actors)
+        sound.observe(self, baseline=dt == 0)
 
     def touches_lethal_laser(self, actor):
         if actor is None or getattr(actor, 'is_echo', False):
@@ -435,6 +437,8 @@ class StageMap:
         ] + [platform.rect for platform in self.moving_platforms.values()]
         if getattr(self, 'levers', []) and all(lever.active for lever in self.levers):
             self.platform_rects.extend(rect for rect, _ in self.lever_steps)
+
+        sound.observe(self, baseline=True)
 
     def draw(self, camera=None):
         if self.factory:

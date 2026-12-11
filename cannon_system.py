@@ -1,5 +1,6 @@
 """Stage 1-9 cannon, ceiling switch and breakable wall."""
 import math
+from game_audio import sound
 
 
 class CannonSystem:
@@ -90,6 +91,7 @@ class CannonSystem:
                 and abs(actor.y + actor.COLLIDER_HEIGHT - bottom) <= 1):
             self.button_time = .25
             self.fire_time = self.FIRE_EFFECT_DURATION
+            sound.play('launch', self.rect[0])
             self.fire_angle = self.angle
             if self.occupant is not None and not self.flying:
                 self.flying = True
@@ -106,6 +108,7 @@ class CannonSystem:
                 return box[2] > rect[0] and box[0] < rect[2] and box[3] > rect[1] and box[1] < rect[3]
             if not self.broken and overlaps(self.wall):
                 self.broken = True
+                sound.play('break', self.wall[0])
                 self._stop(actor)
                 return
             obstacles = self.stage.collision_rects + self.stage.platform_rects

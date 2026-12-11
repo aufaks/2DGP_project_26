@@ -1,4 +1,5 @@
 import math
+from game_audio import sound
 
 from pico2d import draw_circle, draw_line, draw_rectangle
 from pico2d import pico2d as pico2d_core
@@ -110,7 +111,9 @@ class RunePortals:
                     continue
                 if dt > 0 and actor.last_command.interact_pressed:
                     if items and not items.held_for(actor) and items.pickup(actor):
+                        sound.play('pickup', actor.x)
                         break
+                    sound.play('portal', actor.x)
                     x, y = destinations[x, y]
                     actor.x, actor.y = x, y
                     actor.velocity_y = actor.wind_velocity_x = 0

@@ -1,6 +1,7 @@
 """Stage inventory, echo holograms, and item placement."""
 from copy import copy
 import math
+from game_audio import sound
 
 from sdl2 import (
     SDL_BLENDMODE_ADD, SDL_BLENDMODE_BLEND, SDL_SetTextureAlphaMod,
@@ -281,10 +282,11 @@ class ItemSystem:
                         break
             held = command.interact_held
             if held and not command.item_drop_pressed and actor not in skip_pickup:
-                self.pickup(actor)
+                if self.pickup(actor) and dt:
+                    sound.play('pickup', actor.x)
             actor._item_interact_was_held = held
-            if command.item_drop_pressed:
-                self.drop(actor)
+            if command.item_drop_pressed and self.drop(actor) and dt:
+                sound.play('drop', actor.x)
             if command.item_use_pressed:
                 if factory and getattr(self.held_for(actor), 'item_id', None) == 'cell':
                     factory.insert_cell(actor, self)

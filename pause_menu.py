@@ -1,4 +1,5 @@
 import os
+from settings_menu import menu_sprite, draw_label
 from sdl2 import SDL_SetTextureScaleMode, SDL_ScaleModeLinear
 
 from pico2d import (
@@ -18,8 +19,8 @@ class PauseMenu:
     BUTTON_LEFT = 460
     BUTTON_RIGHT = 820
     BUTTON_HEIGHT = 56
-    BUTTON_BOTTOMS = (381, 313, 245, 177)
-    ACTIONS = ('continue', 'restart', 'stage_select', 'title')
+    BUTTON_BOTTOMS = (415, 347, 279, 211, 143)
+    ACTIONS = ('continue', 'restart', 'settings', 'stage_select', 'title')
 
     def __init__(self):
         self.dim = load_image(os.path.join('sprite', 'pause_dim.png'))
@@ -27,6 +28,7 @@ class PauseMenu:
         self.heading = load_image(os.path.join('sprite', 'pause_heading.png'))
         self.button = load_image(os.path.join('sprite', 'title_button_source.png'))
         self.labels = load_image(os.path.join('sprite', 'pause_button_labels.png'))
+        self.settings_labels = menu_sprite('settings_labels')
         for image in (self.heading, self.button, self.labels):
             SDL_SetTextureScaleMode(image.texture, SDL_ScaleModeLinear)
         self.selected = 0
@@ -59,18 +61,16 @@ class PauseMenu:
     def draw(self):
         self.dim.opacify(0.72)
         self.dim.draw(self.WIDTH / 2, self.HEIGHT / 2, self.WIDTH, self.HEIGHT)
-        self.panel.draw(640, 365, 560, 540)
-        self.heading.draw(640, 478, 240, 70)
+        self.panel.draw(640, 365, 560, 625)
+        self.heading.draw(640, 512, 240, 70)
         x = (self.BUTTON_LEFT + self.BUTTON_RIGHT) / 2
-        label_height = self.labels.h // len(self.ACTIONS)
         for index, bottom in enumerate(self.BUTTON_BOTTOMS):
             opacity = 1.0 if index == self.selected else 0.62
             y = bottom + self.BUTTON_HEIGHT / 2
             self.button.opacify(opacity)
             self.button.draw(x, y, 380, 90)
-            self.labels.opacify(opacity)
-            self.labels.clip_draw(
-                0, self.labels.h - (index + 1) * label_height,
-                self.labels.w, label_height, x, y + 2,
-                self.labels.w // 4, label_height // 4,
-            )
+            if self.ACTIONS[index] == 'settings':
+                draw_label(self.settings_labels, 0, x, y + 2, opacity=opacity)
+            else:
+                row = ('continue', 'restart', 'stage_select', 'title').index(self.ACTIONS[index])
+                draw_label(self.labels, row, x, y + 2, 256, 36, opacity)
